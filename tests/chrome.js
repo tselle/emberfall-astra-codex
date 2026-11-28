@@ -142,12 +142,29 @@ try {
     scenario +
     '\ndocument.body.dataset.playtest="passed";} catch(e){document.body.dataset.failure=e.stack;}</script>';
   fs.writeFileSync(path.join(dir, "index.html"), html.replace("</body>", test + "</body>"));
+  const galleryTest = `<script>try {
+    const q = id => document.getElementById(id), list = q('models'), motion = q('motion');
+    if (list.length !== Monsters.list.length + Rules.classes.length || q('play').textContent !== 'Play') throw Error('Gallery catalog or reduced motion');
+    const search = text => { q('search').value=text; q('search').dispatchEvent(new Event('input')); };
+    search('Black Dragon');
+    if (list.length !== 1 || !Array.from(motion.options).some(o=>o.value==='breath')) throw Error('Missing dragon breath clip');
+    motion.value='breath'; motion.dispatchEvent(new Event('change'));
+    const before=q('preview').toDataURL(); q('frame').value=480; q('frame').dispatchEvent(new Event('input'));
+    if(before===q('preview').toDataURL()) throw Error('Scrub did not change the rendered frame');
+    search('not-a-creature'); if(list.length || !q('play').disabled) throw Error('Empty filter');
+    search('Mage'); list.value='hero-Mage'; list.dispatchEvent(new Event('change'));
+    if(q('palette-label').hidden || q('name').textContent!=='Mage') throw Error('Hero preview');
+    q('play').click(); if(q('play').textContent!=='Pause') throw Error('Play control');
+    document.body.dataset.playtest='passed';
+  } catch(e){document.body.dataset.failure=e.stack;}</script>`;
+  fs.copyFileSync(path.join(root,'model-gallery.js'),path.join(dir,'model-gallery.js'));
+  fs.writeFileSync(path.join(dir,'models.html'),fs.readFileSync(path.join(root,'models.html'),'utf8').replace('</body>',galleryTest+'</body>'));
   const chrome =
     process.env.CHROME_BIN ||
     (process.platform === "darwin"
       ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
       : "google-chrome");
-  for (const size of ["1360,900", "390,844", "844,390", "810,1080"]) {
+  for (const [page,size] of [...["1360,900", "390,844", "844,390", "810,1080"].map(size=>['index.html',size]), ['models.html','390,844']]) {
     const result = spawnSync(
       chrome,
       [
@@ -159,7 +176,7 @@ try {
         "--user-data-dir=" + path.join(temp, "profile-" + size),
         "--window-size=" + size,
         "--dump-dom",
-        pathToFileURL(path.join(dir, "index.html")).href,
+        pathToFileURL(path.join(dir, page)).href,
       ],
       { encoding: "utf8", timeout: 60000, maxBuffer: 4 * 1024 * 1024 },
     );
@@ -171,7 +188,7 @@ try {
           "Chrome did not complete the scenarios.",
       );
     }
-    console.log("PASS headless Chrome " + size);
+    console.log("PASS headless Chrome " + page + ' ' + size);
   }
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });

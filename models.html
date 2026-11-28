@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Battlefield model gallery · Emberfall</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.45 system-ui,sans-serif; background:#131919; color:#efe5ce }
+    * { box-sizing:border-box } body { max-width:65rem; margin:auto; padding:1rem } a { color:#dfbe81 }
+    h1,h2 { font-family:Georgia,serif; margin:.35em 0 } main { display:grid; grid-template-columns:minmax(13rem,1fr) 2fr; gap:1rem }
+    section { min-width:0; background:#202726; border:1px solid #46504a; padding:1rem } label { display:block; margin:.5rem 0 }
+    input,select,button { font:inherit; padding:.4rem; max-width:100% } select,input:not([type=range]) { width:100% }
+    #preview { display:block; width:100%; height:auto; background:radial-gradient(ellipse at center,#354740,#182220); border:1px solid #566158 }
+    .controls { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center } .controls label { flex:1 1 8rem } #frame { width:100% }
+    @media(max-width:640px) { main { grid-template-columns:1fr } #models { height:6.5rem } }
+  </style>
+</head>
+<body>
+  <a href="index.html">← Return to Emberfall</a><h1>Battlefield model gallery</h1>
+  <main>
+    <section aria-label="Model catalog">
+      <label>Find a model <input id="search" type="search" placeholder="Name, class or family"></label>
+      <label>Models <select id="models" size="18"></select></label>
+      <output id="count" aria-live="polite"></output>
+    </section>
+    <section aria-label="Animation preview">
+      <h2 id="name">Select a model</h2><p id="note"></p>
+      <canvas id="preview" width="720" height="360" aria-label="Selected battlefield figurine"></canvas>
+      <div class="controls"><label>Animation <select id="motion"></select></label>
+        <label id="palette-label">Hero palette <select id="palette"></select></label>
+        <button id="play" type="button">Pause</button></div>
+      <label>Frame <input id="frame" type="range" min="0" max="1000" value="0"></label>
+    </section>
+  </main>
+  <script src="rules.js"></script><script src="monsters.js"></script><script src="figures.js"></script>
+  <script src="attack-fx.js"></script><script src="model-gallery.js"></script>
+</body>
+</html>

@@ -53,7 +53,9 @@ The atlas also contains **50 seeded expeditions**, with ten per four-level band.
 
 Game state, explored areas, quest progress, ground items and active encounters go to localStorage. The game autosaves after actions. **Game menu** also provides three manual slots. Storage belongs to the current browser and site origin. When storage is unavailable, the status line reports it.
 
-To serve the game from a website, copy index.html, style.css and the 19 runtime JavaScript files into one directory. All runtime paths are relative, including when that directory sits below the site root.
+Open the [Battlefield model gallery](models.html) to search every monster and hero class, play its animation cycle or scrub individual clips. It uses the live figurine and effect renderers without loading a campaign.
+
+To serve the game and gallery from a website, copy both HTML pages, style.css and the root-level JavaScript files into one directory. All runtime paths are relative, including when that directory sits below the site root.
 
 ## Verification
 
