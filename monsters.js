@@ -460,7 +460,7 @@ Iron King|6|dU7R1|A chain of rusted keys circles his crown. They ring when he re
     5,
     12,
     `
-Basilisk|6|e|Its six slow feet make a half-circle around its stone-still prey.|F|-|2.5
+Basilisk|6|e|Its eight slow feet make a half-circle around its stone-still prey.|F|-|2.5
 Greater Basilisk|10|pe|The little statues near its den still wear expressions of surprise.
 Cockatrice|5|ve|Its naked tail scrapes a crooked line behind its feathered tracks.|D|-|3.5
 Chimera|9|bv|Three heads tug in different directions until they scent a foe.|F|-|2.5

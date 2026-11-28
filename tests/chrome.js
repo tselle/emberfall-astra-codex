@@ -17,6 +17,21 @@ try {
   const scenario = fs.readFileSync(path.join(__dirname, "scenarios.js"), "utf8");
   const controls = `
     const initialState = JSON.stringify(Game.state);
+    // Draw the actual battlefield models in isolation: distinct species must not
+    // collapse to the same family image, and action poses must remain animated.
+    const sample = document.createElement('canvas'); sample.width = sample.height = 64;
+    const brush = sample.getContext('2d');
+    const poseImage = (name, t) => {
+      brush.clearRect(0,0,64,64);
+      Figures.unit(brush,32,40,0,name,null,{phase:t,stride:t*2,action:t*.7,facing:1,hit:0});
+      return sample.toDataURL();
+    };
+    const silhouettes = new Set();
+    for (const name of ['Basilisk','Fire Beetle','Carrion Crawler','Cockatrice','Displacer Cat','Gelatinous Cube','Kobold','Manticore','Owlbear','Marsh Troglodyte','Ochre Jelly','Wolf','Human Bandit']) {
+      const still = poseImage(name,0);
+      if (silhouettes.has(still) || poseImage(name,1) === still) throw Error('Missing distinct animated model: ' + name);
+      silhouettes.add(still);
+    }
     if (document.querySelector('.mast').getBoundingClientRect().height !== 10) throw Error('Masthead is not 10px tall');
     const options = document.querySelector('.view-options');
     const sceneTop = () => document.querySelector('.scene').getBoundingClientRect().top;

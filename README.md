@@ -73,6 +73,8 @@ The Chrome runner uses disposable browser profiles and local copies under a subd
 
 ## Source
 
+[Battlefield miniature references](docs/monster-art.md) lists the Monster Manual pages used for species-specific figurines and their game variants.
+
 The script order in index.html follows the game’s dependencies. Rules and content precede the renderers. Exploration, combat, campaign, journal, atlas and watch systems feed the game controller loaded last.
 
 Released under the [MIT licence](LICENSE).

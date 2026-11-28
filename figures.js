@@ -962,6 +962,74 @@ var Figures = (() => {
     return result;
   }
 
+  // Original miniatures based on MM appearance entries; see docs/monster-art.md.
+  const manualModels = {
+    'Gelatinous Cube'({form,oval,limb,wave,action}) {
+      const top = -23 + wave*.6, lean = action*2;
+      oval(-4,-12+wave,1.9,1,'#c7a057',-.4);
+      limb('#b8c6c7',1,[4,-7],[7,-13]); limb('#ac9062',1,[4,-11],[8,-9]);
+      form('rgba(164,222,217,.28)',[-12,top],[3+lean,top+4],[3,1],[-12,-3]);
+      form('rgba(105,176,187,.34)',[3+lean,top+4],[14+lean,top-1],[14,-4],[3,1]);
+      form('rgba(206,242,231,.45)',[-12,top],[-2,top-5],[14+lean,top-1],[3+lean,top+4]);
+    },
+    'Carrion Crawler'({oval,limb,legs,wave,action,paint}) {
+      legs(5,'#829052',1.1);
+      const hide = paint('#abc97d','#516742',-17,-5);
+      for(let i=0;i<6;i++) oval(-10+i*3.5,-8-i*i*.24+wave*.55,4,4.5,hide);
+      oval(8,-15,4.5,5,'#71844e');
+      for(let i=0;i<8;i++) {
+        const angle = -1.3+i*.36+wave*.09;
+        limb(i%2?'#c2bd87':'#9fa578',.8,[10,-15+i*.25],[12+4*Math.cos(angle),-15+4*Math.sin(angle)],
+          [11+(8+action*2)*Math.cos(angle),-14+9*Math.sin(angle)]);
+      }
+    },
+    'Basilisk'({form,oval,legs,wave,action,paint}) {
+      legs(4,'#967453',2);
+      form('#796046',[-6,-12],[-15,-9,-19,-13+wave],[-15,-5,-5,-6]);
+      oval(-1,-10,10,5.7,paint('#907455','#c5af68',-14,-6));
+      oval(9+action,-13,6,4,'#887054');
+      form('#dccba7',[11,-12],[16,-13],[14,-10]); oval(10+action,-15,1.4,1.2,'#b8f2a1');
+    },
+    'Cockatrice'({form,oval,limb,wave,stride,action}) {
+      for (const s of [-1,1]) limb('#d4ab50',1.4,[s*2,-10],[s*2+stride*s,-2],[s*2+stride*s+3,-1]);
+      form('#a3ac58',[-6,-11],[-18,-8,-17,-19+wave*2],[-13,-11,-5,-15]);
+      oval(-1,-13,7,6,'#b68a4e');
+      form('#96979d',[2,-16],[-4,-23-wave*3,-12,-23-wave*3],[-9,-15,-3,-12]);
+      oval(5+action,-20,3.5,5,'#bd9357');
+      form('#b1443c',[2,-23],[1,-27],[4,-25],[5,-28],[7,-24],[7,-23]);
+      oval(7,-18,1.5,2.6,'#b1443c'); form('#e5ba58',[7,-22],[12,-20],[7,-19]); oval(6,-22,.8,.8,'#ec6b55');
+    },
+    'Displacer Cat'({legs,oval,limb,form,wave,action}) {
+      legs(3,'#364252',2.1);
+      form('#364252',[-6,-12],[-16,-13,-18,-20+wave*2],[-18,-9,-6,-8]);
+      oval(-1,-12,10,4.7,'#344152'); oval(8,-16,4.4,3.6,'#303947');
+      form('#344152',[5,-17],[4,-22],[9,-18]); oval(10,-17,1,.8,'#9afb75');
+      for(const s of [-1,1]) {
+        const tx = s*(11+action*3), ty = -23+s*wave*2;
+        limb('#212126',1.6,[s*2,-15],[s*4,-24],[s*8,-27],[tx,ty]);
+        oval(tx,ty,1.6,2.1,'#ad945a',s*.5);
+      }
+    },
+    'Manticore'({form,oval,legs,wave,action}) {
+      legs(2,'#b59157',3); oval(0,-12,10,6,'#ba965f');
+      form('#705347',[2,-14],[-6,-27-wave*2,-14,-26-wave*2],[-12,-20],[-9,-22,-7,-16],[-4,-18,2,-14]);
+      form('#a98753',[-7,-9],[-15,-9,-16,-20],[-13,-18,-8,-13]);
+      for(let i=0;i<4;i++) form('#a5a9a8',[-14,-17],[-19+i*2,-20-i%2*3],[-14,-19]);
+      oval(8,-19,5.5,6.4,'#926c46'); oval(9+action,-19,3.9,4.8,'#c49a7b');
+      form('#c49a7b',[11,-20],[15,-18],[11,-18]); oval(10,-21,.7,.7,'#302623');
+    },
+    'Owlbear'({oval,form,limb,paint,stride,action}) {
+      for(const s of [-1,1]) limb('#624e40',4.2,[s*3,-11],[s*4+stride*s,-2],[s*4+stride*s+2,-1]);
+      oval(-1,-14,8,10,paint('#a2855e','#514038',-23,-5),.12);
+      oval(2,-23,6.7,6,'#8d765b');
+      for(const s of [-1,1]) { oval(3+s*2.4,-24,2,2,'#a55c49'); oval(3+s*2.4,-24,.85,1,'#322a28'); }
+      form('#e6d39f',[3,-23],[7,-22],[6,-18],[4,-20]);
+      limb('#80664e',4,[3,-17],[7,-13],[10+action*4,-15-action*3]);
+      for(let i=0;i<3;i++) limb('#ddc7a4',.7,[9+i+action*4,-16-action*3],[11+i+action*4,-14-action*3]);
+    },
+  };
+  manualModels['Greater Basilisk'] = manualModels.Basilisk;
+
   // Local coordinates are measured from the feet, with the model facing right.
   function unit(g, x, y, index, enemyName, cls, pose) {
     const { phase, stride, action, facing, hit } = pose;
@@ -992,7 +1060,19 @@ var Figures = (() => {
     }
     g.save(); g.translate(x,y); g.scale(facing,1); g.lineCap = g.lineJoin = 'round';
     g.rotate(-hit * .24);
-    if (/ooze|jelly|slime|pudding|gelatinous/i.test(enemyName || '')) {
+    const model = manualModels[enemyName];
+    const kobold = /kobold/i.test(enemyName), trog = /troglodyte/i.test(enemyName);
+    if (model) {
+      g.translate(0,breath);
+      const legs = (pairs,color,width) => {
+        for(const far of [true,false]) for(let i=0;i<pairs;i++) {
+          const hip = -7+14*i/(pairs-1)+(far?1:0), step = stride*((i+far)%2?1:-1);
+          const toe = hip+(far?3:-2)+step;
+          limb(far?'#504b46':color,width,[hip,-9],[toe-1,-5],[toe,-1-Math.max(0,step)*.5],[toe+1.5,-1-Math.max(0,step)*.5]);
+        }
+      };
+      model({form,oval,limb,paint,legs,wave,action,stride});
+    } else if (/ooze|jelly|slime|pudding/i.test(enemyName || '')) {
       const h = -15-breath*2-action*3;
       form(paint('#c3c77e','#627249',h,0),[-14,-1],[-15,-7,-9,-8],[-7,h,0,h],[8,h,11,-7],[17,-2,13,0],[1,3,-14,-1]);
       oval(-3,h+5,2.6,1.1,'#d6dfa1',-.4);
@@ -1028,10 +1108,17 @@ var Figures = (() => {
         form(bird?'#d7b57f':hide,[10,-15],[15,-13],[11,-11]);
       }
       oval(drake?10:9,drake?-19:-15,.8,.8,'#e5cb8e');
+      if (enemyName === 'Fire Beetle') {
+        for (const [gx,gy] of [[7,-18],[10,-17],[-9,-13]]) {
+          oval(gx,gy,1.8,1.4,'#d95740'); oval(gx,gy,.8,.7,'#ffb087');
+        }
+      }
     } else {
       const undead = kind === 4, caster = cls === 'Mage' || cls === 'Cleric';
-      const cloth = enemyName ? ['#523c40','#885959','#b28671'] : face.cloth;
-      const skin = undead ? bone : enemyName ? '#ad9577' : face.skin[3];
+      if (kobold) g.scale(.8,.8);
+      if (trog) form('#667465',[-3,-13],[-10,-5,-15,-8],[-11,-2,-2,-7]);
+      const cloth = kobold ? ['#643625','#a24c29','#cb7138'] : trog ? ['#4c5749','#60735c','#859477'] : enemyName ? ['#523c40','#885959','#b28671'] : face.cloth;
+      const skin = kobold ? '#79452f' : trog ? '#879583' : undead ? bone : enemyName ? '#ad9577' : face.skin[3];
       const metal = paint('#e1e7d9','#586c77',-29,-13);
       for (const side of [-1,1]) {
         const step = stride*side, foot = side*3.7+step, floor = -Math.max(0,step)*.5;
@@ -1042,8 +1129,12 @@ var Figures = (() => {
       oval(0,-17,4.7,6,undead?bone:cls==='Paladin'?metal:cloth[2],-.16);
       limb(undead?bone:cloth[0],2,[-3,-19],[-6,-15],[-5,-11]);
       oval(1,-25,4.5,5,skin,-.12);
-      oval(4,-25,.8,.65,ink);
-      if (cls === 'Mage') form(cloth[2],[-6,-26],[-2,-34],[1,-32],[4,-27],[7,-26]);
+      oval(4,-25,.8,.65,kobold?'#e7715d':ink);
+      if (kobold || trog) {
+        form(skin,[3,-25],[8,-24],[7,-22],[3,-21]);
+        if (kobold) for (const hx of [-3,1]) form('#e2cda6',[hx,-28],[hx-1,-32],[hx+2,-29]);
+        else form('#687757',[-4,-23],[-8,-25],[-7,-30],[-3,-28],[0,-31],[1,-29]);
+      } else if (cls === 'Mage') form(cloth[2],[-6,-26],[-2,-34],[1,-32],[4,-27],[7,-26]);
       else if (cls === 'Ranger' || cls === 'Thief') form(cloth[1],[-5,-21],[-7,-32,0,-31],[6,-30,6,-27],[0,-28,-1,-22]);
       else if (!undead) {
         form(enemyName?cloth[0]:metal,[-4,-23],[-6,-31,1,-31],[6,-31,6,-26],[-1,-27],[-3,-23]);
