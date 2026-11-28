@@ -1072,6 +1072,8 @@ var Figures = (() => {
         }
       };
       model({form,oval,limb,paint,legs,wave,action,stride});
+    } else if (enemyName && !kobold && !trog && MonsterMinis.get(enemyName)) {
+      MonsterMinis.draw(MonsterMinis.get(enemyName), {g,form,oval,limb,paint,phase,stride,action,hit});
     } else if (/ooze|jelly|slime|pudding/i.test(enemyName || '')) {
       const h = -15-breath*2-action*3;
       form(paint('#c3c77e','#627249',h,0),[-14,-1],[-15,-7,-9,-8],[-7,h,0,h],[8,h,11,-7],[17,-2,13,0],[1,3,-14,-1]);

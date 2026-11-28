@@ -145,6 +145,19 @@ try {
   const galleryTest = `<script>try {
     const q = id => document.getElementById(id), list = q('models'), motion = q('motion');
     if (list.length !== Monsters.list.length + Rules.classes.length || q('play').textContent !== 'Play') throw Error('Gallery catalog or reduced motion');
+    const probe = document.createElement('canvas'); probe.width = probe.height = 96;
+    const ctx = probe.getContext('2d',{willReadFrequently:true});
+    const pose = {phase:.8,stride:1.2,action:.55,hit:0,facing:1};
+    for (const m of Monsters.list) {
+      if (!MonsterMinis.get(m.name)) throw Error('Missing anatomy: '+m.name);
+      ctx.clearRect(0,0,96,96); Figures.unit(ctx,48,56,0,m.name,null,pose);
+      const pixels = ctx.getImageData(0,0,96,96).data;
+      let coverage=0; for (let i=3;i<pixels.length;i+=4) if(pixels[i]>60) coverage++;
+      if(coverage < 30) throw Error('Empty figurine: '+m.name);
+    }
+    for (const [name,rig] of Object.entries({'Giant Spider':'spider','Giant Scorpion':'scorpion','Ettin':'giant','Hydra':'hydra','Wyvern':'dragon','Giant Squid':'squid','Treant':'plant','Purple Worm':'worm','Nightmare':'horse','Rock Piercer':'piercer','Lantern Eye':'eye','Stone Mimic':'mimic','Elephant':'elephant','Griffin':'wingedCat','Red Dragon':'dragon','Giant Frog':'frog'})) {
+      if (MonsterMinis.get(name)?.rig !== rig) throw Error('Wrong anatomy: '+name);
+    }
     const search = text => { q('search').value=text; q('search').dispatchEvent(new Event('input')); };
     search('Black Dragon');
     if (list.length !== 1 || !Array.from(motion.options).some(o=>o.value==='breath')) throw Error('Missing dragon breath clip');

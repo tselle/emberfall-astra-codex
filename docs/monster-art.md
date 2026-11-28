@@ -1,6 +1,6 @@
 # Battlefield miniature references
 
-Appearance notes for the original Canvas2D models in `figures.js`. References are to printed pages of the AD&D 1e *Monster Manual*, retrieved through the LAN RAG `/query` endpoint with `book: mm` and `chunk_type: rule_prose`. These are art references, not changes to the game's combat statistics. Rendering does not contact the service.
+Appearance notes for the original Canvas2D models in `figures.js` and `monster-miniatures.js`. References are to printed pages of the AD&D 1e *Monster Manual*, retrieved through the LAN RAG `/query` endpoint with `book: mm` and `chunk_type: rule_prose`. These are art references, not changes to the game's combat statistics. Rendering does not contact the service.
 
 | Game figure | Page / retrieval chunk | Distinguishing features |
 | --- | --- | --- |
@@ -15,4 +15,15 @@ Appearance notes for the original Canvas2D models in `figures.js`. References ar
 | Owlbear | 77 · `mm:p0078:owlbear:04` | Heavy brown body, grasping claws, red-rimmed eyes and a hooked ivory beak. |
 | Marsh Troglodyte | 97 · `mm:p0098:troglodyte:01` | Unarmored reptilian humanoid; gray-green palette drawn from its camouflage range. |
 
-Other entries still use the existing family figurines. A game variant may share its named relative's sculpt; an original Emberfall creature is not necessarily a Monster Manual entry.
+| Chimera | 14 · `mm:p0015:chimera:05` | Lion, goat and dragon heads on a winged quadruped; horns on the goat head. |
+| Hydra (including Cinder and Rime) | 54 · `mm:p0055:hydra:01` | Five individually moving heads on a low reptilian body; the smaller end of the manual’s head-count range keeps the silhouette readable. |
+| Rust Eater | 83 · `mm:p0084:rust-monster:04` | The rust monster analogue has two long antennae aimed forward. |
+| Wyvern | 102 · `mm:p0103:wyvern:05` | Two walking legs, membranous wings and an upswept stinging tail. |
+| Medusa | 66 · `mm:p0067:medusa:01` | Serpents move around the head independently of the body. |
+| Treant | 96 · `mm:p0097:treant:02` | Upright trunk, root legs and forked branches with a canopy. |
+| Nightmare | 74 · `mm:p0075:nightmare:01` | Dark horse with ember-colored flames at its hooves. |
+| Gnoll, Gnoll Bonecaller | 46 · `mm:p0047:gnoll:02` | Hyena muzzle and ears, gray-green hide, ragged yellow-gray mane. |
+| Bugbear | 12 · `mm:p0013:bugbear:02` | Broad goblinoid with yellow-brown skin and a russet ruff. |
+| Trolls | 97 · `mm:p0098:troll:02` | Green-gray hide, dark eyes and wiry, moving hair. |
+
+Every catalog entry now has an anatomy profile. Related species share drawing code, with species-specific structures, proportions and markings where implemented. Profiles for ordinary animals use animal anatomy; Emberfall originals use their catalog names and field notes. The references above document specific retrieved evidence, not a claim that all 353 entries have individual Monster Manual illustrations. Use `models.html` to inspect the same renderer used during combat.

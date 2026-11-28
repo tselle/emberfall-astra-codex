@@ -5,7 +5,7 @@ const vm = require("node:vm");
 const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
 const order =
-  "rules data modules monsters wilds treasure adventures figures view3d ui attack-fx combat overland campaign journal map bestiary navpad watch game".split(
+  "rules data modules monsters wilds treasure adventures monster-miniatures figures view3d ui attack-fx combat overland campaign journal map bestiary navpad watch game".split(
     " ",
   );
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
