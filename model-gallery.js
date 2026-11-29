@@ -8,8 +8,8 @@
   const canvas = $('preview'), g = canvas.getContext('2d');
   let model, clips = [], time = 0, last = null, pending = 0;
   let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const labels = {idle:'Idle', walk:'Walk', melee:'Melee attack', missile:'Ranged attack', spell:'Cast spell', breath:'Breath attack', hit:'Hit reaction'};
-  const period = {idle:1600, walk:800, melee:720, missile:840, spell:1060, breath:1060, hit:600};
+  const labels = {idle:'Idle', walk:'Walk', melee:'Melee attack', missile:'Ranged attack', spell:'Cast spell', breath:'Breath attack', hit:'Hit reaction', defeat:'Defeat sequence'};
+  const period = {idle:1600, walk:800, melee:720, missile:840, spell:1060, breath:1060, hit:600, defeat:1120};
   for (let i=0;i<6;i++) $('palette').add(new Option(String(i+1),i));
 
   function selectModel() {
@@ -27,7 +27,7 @@
       if (hero || traits.includes('missile')) clips.push('missile');
       if (traits.includes('spell') || ['Mage','Cleric','Paladin','Ranger'].includes(model.name)) clips.push('spell');
       if (model.breathColor) clips.push('breath');
-      clips.push('hit');
+      clips.push('hit','defeat');
     }
     $('motion').replaceChildren(...(model ? [new Option('Cycle all','cycle'),...clips.map(k => new Option(labels[k],k))] : []));
     for (const id of ['motion','frame','play']) $(id).disabled = !model;
@@ -55,8 +55,10 @@
     const hit = k === 'hit' ? Math.sin(p*Math.PI) : 0;
     const x = start[0]+(melee ? 26*action : k === 'walk' ? 6*wave : -3*hit);
     g.fillStyle = '#14201c'; g.beginPath(); g.ellipse(x,48,13,3,0,0,Math.PI*2); g.fill();
-    Figures.unit(g,x,start[1]-hit*2,+$('palette').value,hero ? null : model.name,hero ? model.name : null,
+    const figure = (px,py) => Figures.unit(g,px,py,+$('palette').value,hero ? null : model.name,hero ? model.name : null,
       {phase:time*.004,stride:k==='walk'?3*wave:0,action,facing:1,hit});
+    if (k==='defeat') AttackFX.defeat(g,x,start[1],hero ? null : model,p,1,() => figure(0,0));
+    else figure(x,start[1]-hit*2);
     if (melee || fx) AttackFX.draw(g,{kind:k,hit:true,style:model.strikeStyle || (k==='missile'?'arrow':'weapon'),
       color:k==='breath'?model.breathColor:null,sp:k==='spell'?{id:'magic_missile',effect:'damage'}:null},p,start,target);
     $('frame').value = Math.round(time/duration()*1000);

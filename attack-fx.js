@@ -133,5 +133,36 @@ const AttackFX = (() => {
     if(p<.68) return -.18+1.18*clamp((p-.26)/.42)**1.6;
     return 1-clamp((p-.68)/.32);
   }
-  return { draw, meleePose };
+  // Wind-up, collapse/dissolution, then settling particles. Purely visual:
+  // all particle trajectories derive from their index, never the game's RNG.
+  function defeat(g, x, y, monster, p, facing, paintFigure) {
+    const family = monster?.kind, name = monster?.name || '';
+    const spirit = family === 'Spirit' || /Wraith|Spectre|Ghost|Banshee|Wisp|Shadow/.test(name);
+    const stone = family === 'Construct' || /Stone|Skeleton|Bone Colossus/.test(name);
+    const ember = /Fire|Flame|Ember|Cinder|Balefire/.test(name);
+    const collapse = clamp((p-.18)/.53), settle = clamp((p-.48)/.52);
+    const fade = monster ? clamp((p-.53)/.45) : .38*settle;
+    g.save(); g.translate(x,y);
+    g.save();
+    g.translate(-facing*2*Math.sin(Math.min(1,p/.25)*Math.PI),spirit ? -8*collapse : 0);
+    g.rotate(facing*(spirit ? .12*Math.sin(p*8) : -.98*collapse*collapse));
+    g.scale(1+(stone?.16:0)*collapse,1-(spirit?.45:stone?.75:.35)*collapse);
+    g.globalAlpha *= 1-fade; paintFigure(); g.restore();
+    if (settle > 0) {
+      g.globalAlpha *= 1-settle;
+      g.beginPath(); g.ellipse(0,0,4+20*settle,1+5*settle,0,0,tau);
+      g.lineWidth = 1; g.strokeStyle = spirit?'#b7e6dc':'#c7b799'; g.stroke();
+      const color = ember?'#ffb26e':spirit?'#bbebdf':stone?'#acaaa1':'#b49c79';
+      for(let i=0;i<12;i++) {
+        const a=i*2.39996, speed=7+i%5*3;
+        const px=Math.cos(a)*speed*settle, py=(spirit||ember) ? -4-(6+i%6*4)*settle : -Math.abs(Math.sin(a))*speed*Math.sin(settle*Math.PI);
+        g.fillStyle=color; g.beginPath();
+        if(stone){ g.moveTo(px-1.8,py); g.lineTo(px+.3,py-2.1); g.lineTo(px+1.7,py+.7); g.closePath(); }
+        else g.ellipse(px,py,1.3,spirit||ember?2.3:.9,a,0,tau);
+        g.fill();
+      }
+    }
+    g.restore();
+  }
+  return { draw, meleePose, defeat };
 })();

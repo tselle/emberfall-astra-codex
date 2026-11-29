@@ -307,6 +307,9 @@ function playAutoFight() {
       command('battleCloseUp');
       check(!UI.$('modal-body').innerHTML.includes('id="attack-closeup"'), 'close-up can be removed');
       command('battleCloseUp');
+      check(!state().deathSequences, 'defeat sequence is opt-in');
+      command('battleDeathSequences');
+      check(state().deathSequences && !state().combatAnimations, 'defeat toggle does not override reduced motion');
       let phase;
       Figures.unit = (...args) => { phase = args[6].phase; originalUnit(...args); };
       globalThis.requestAnimationFrame = draw => { drawFrame = draw; };
@@ -325,7 +328,9 @@ function playAutoFight() {
       check(UI.$('attack-caption').textContent.includes('Cellar Rat') && !UI.$('attack-closeup').hidden, 'close-up depicts winning attack');
       command("battleAction", "wait");
       check(b.order[b.index] === fighter, "input cannot advance playback");
-      for (let i = 1; i <= 35 && state().battle; i++) drawFrame(first + i * 64);
+      for (let i = 1; i <= 13; i++) drawFrame(first + i * 64);
+      check(state().battle === b && b.resolved && UI.$('attack-caption').textContent.includes('Cellar Rat defeated'), 'defeat choreography plays after impact and before victory');
+      for (let i = 14; i <= 35 && state().battle; i++) drawFrame(first + i * 64);
       check(!state().battle && state().cleared["test/animation"], "victory after playback");
       drawFrame(performance.now() + 240);
       const restored = JSON.parse(JSON.stringify(state()));

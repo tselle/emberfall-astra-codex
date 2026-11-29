@@ -164,8 +164,10 @@ const Combat = (() => {
   const reaches = (a,b,n) => dist(a,b) <= n && visible(a,b);
   const attackReaches = (a,b,n) => dist(a,b) <= n && Battlefield.attackVisible(grid(), a, b);
   function health(u, v) {
+    const drops = v <= 0 && alive(u);
     if (u.enemy) u.hp = Math.max(0, Math.min(M(u).hp, v));
     else P(u).hp = Math.max(0, Math.min(P(u).maxHp, v));
+    if (drops && S().deathSequences && animationsEnabled()) queueDefeat(u);
   }
   function log(t) {
     let b = B();
@@ -557,6 +559,14 @@ const Combat = (() => {
     if (!canvas || !caption) return;
     const {source, target} = shot, e = event || shot.event;
     const p = progress ?? .72, melee = e.kind === 'melee';
+    if (e.kind === 'defeat') {
+      const g = canvas.getContext('2d');
+      g.setTransform(canvas.width/116,0,0,canvas.height/52,0,0); g.clearRect(0,0,116,52);
+      e.fallen.forEach((v,i) => drawDefeated(g,v,(i+1)*116/(e.fallen.length+1),45,p,v.enemy?-1:1));
+      canvas.hidden = false;
+      caption.textContent = e.fallen.map(v => name(v) + (v.enemy?' defeated':' downed')).join(' · ');
+      return;
+    }
     const from = [27,44], to = target === source ? from : [88,44];
     const g = canvas.getContext('2d');
     g.setTransform(canvas.width/116,0,0,canvas.height/52,0,0);
@@ -576,7 +586,22 @@ const Combat = (() => {
     const label = `${name(source)} · ${e.sp?.name || ({melee:'Melee',missile:'Missile',breath:'Breath',spell:'Spell'})[e.kind]} → ${target ? name(target) : 'target square'}${e.hit ? '' : ' (miss)'}`;
     if (caption.textContent !== label) caption.textContent = label;
   }
-  const attackTimes = {melee: 720, missile: 840, spell: 1060, breath: 1060};
+  const attackTimes = {melee: 720, missile: 840, spell: 1060, breath: 1060, defeat: 1120};
+  function drawDefeated(g,v,x,y,p,facing) {
+    const monster = v.enemy ? M(v) : null;
+    AttackFX.defeat(g,x,y,monster,p,facing,() => Figures.unit(g,0,0,P(v)?.portrait,monster?.name,P(v)?.cls,
+      {phase:p*4,stride:0,action:0,facing,hit:Math.sin(Math.min(1,p/.25)*Math.PI)}));
+  }
+  function queueDefeat(v) {
+    const b = B();
+    if (!effects.has(b)) effects.set(b,[]);
+    const events = effects.get(b), prior = events.at(-1);
+    // Multiple creatures caught by one area effect fall together, not in a long queue.
+    if (prior?.kind === 'defeat') { prior.fallen.push(v); return; }
+    const fallen = [v];
+    if (prior) prior.fallen = fallen;
+    events.push({kind:'defeat',x:v.x,y:v.y,fallen,shot:S().attackCloseUp ? {source:actor(),target:v} : null});
+  }
   function animationsEnabled() {
     return S().combatAnimations ?? !matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
@@ -669,6 +694,7 @@ const Combat = (() => {
         if (u.disabled > 0 || !alive(u)) {
           u.disabled = Math.max(0, (u.disabled || 0) - 1);
           log(name(u) + " loses a turn.");
+          if (playAttack()) return;
           next();
           if (end()) return;
           if (b.auto) return panel();
@@ -792,7 +818,7 @@ const Combat = (() => {
       steps = b.mode === "move" ? path(u) : [];
     const inspected = hoveredUnit || pinnedUnit;
     UI.$("unit-description").textContent = unitDescription(inspected || u);
-    const figures = b.units.filter(v => alive(v) || (effect && v.x === effect.x && v.y === effect.y && !v.fled)).sort((a, c) => a.x + a.y - c.x - c.y);
+    const figures = b.units.filter(v => alive(v) || effect?.fallen?.includes(v) || (effect && v.x === effect.x && v.y === effect.y && !v.fled)).sort((a, c) => a.x + a.y - c.x - c.y);
     // Input and animation stay in board coordinates regardless of backing resolution.
     const scale = Math.min(2, Math.max(1, Math.ceil(globalThis.devicePixelRatio || 1)));
     if (c.width !== boardWidth * scale || c.height !== boardHeight * scale) {
@@ -823,7 +849,7 @@ const Combat = (() => {
           g.beginPath(); g.ellipse(cx, cy, 8, 2.5, -.15, 0, Math.PI * 2); g.fill();
         }
       }
-    for (const v of b.units.filter(downed)) {
+    for (const v of b.units.filter(v => downed(v) && !effect?.fallen?.includes(v))) {
       const [x, y] = toScreen(v.x, v.y);
       g.fillStyle = "#dfad94";
       g.textAlign = "center";
@@ -841,6 +867,10 @@ const Combat = (() => {
     function drawFigures(now) {
     for (let v of figures) {
       let [x, y] = toScreen(v.x, v.y), stride = 0;
+      if (effect?.kind === 'defeat' && effect.fallen.includes(v)) {
+        drawDefeated(g,v,x,y+1,progress,v.enemy?-1:1);
+        continue;
+      }
       const walk = walks.get(v);
       if (walk) {
         const t = (now - walk.start) / walk.ms;
@@ -876,12 +906,12 @@ const Combat = (() => {
       }
       const foe = effect && v === u ? effect : figures.find(other => !!other.enemy !== !!v.enemy);
       const facing = foe && Math.sign(toScreen(foe.x,foe.y)[0] - toScreen(v.x,v.y)[0]) || (v.enemy ? -1 : 1);
-      const action = effect && v === u ? (effect.kind === 'melee' ? AttackFX.meleePose(progress) : Math.sin(Math.PI*progress)) : 0;
+      const action = effect && effect.kind !== 'defeat' && v === u ? (effect.kind === 'melee' ? AttackFX.meleePose(progress) : Math.sin(Math.PI*progress)) : 0;
       Figures.unit(g, x, y + 1, P(v)?.portrait, v.enemy ? M(v).name : null, v.enemy ? null : P(v).cls, {
         phase: animate ? now*.004 + b.units.indexOf(v)*2.4 : 0, stride, action, facing, hit,
       });
     }
-    if (effect) AttackFX.draw(g, effect, progress, toScreen(u.x,u.y), toScreen(effect.x,effect.y));
+    if (effect && effect.kind !== 'defeat') AttackFX.draw(g, effect, progress, toScreen(u.x,u.y), toScreen(effect.x,effect.y));
     if (inspected) {
       const [x, y] = toScreen(inspected.x, inspected.y);
       g.save();
@@ -1156,6 +1186,7 @@ const Combat = (() => {
         Journal.recentRolls(b) + (b.auto ? "" : "<small>Press shortcut digits in order. Arrow keys select a square. Enter confirms.</small>") + '<p class="muted">' + UI.esc(symbols.join(" · ")) + '</p><div class="btns">' +
         buttons + (!b.resolved && !b.proposedSpell ? UI.btn("Auto spells: " +
           ({yes:"Yes", no:"No", ask:"Ask"}[S().autoSpells] || "Yes"), "battleAutoSpells") : "") +
+        (!b.resolved ? UI.btn("Death sequences: " + (S().deathSequences ? (animationsEnabled() ? "On" : "On (motion off)") : "Off"), "battleDeathSequences") : "") +
         (!b.resolved ? UI.btn("Attack close-up: " + (S().attackCloseUp ? "On" : "Off"), "battleCloseUp") : "") +
         (!b.resolved ? UI.btn("Battle animations: " + (animationsEnabled() ? "On" : "Off"), "battleAnimations") : "") +
         "</div><p>" +
@@ -1214,6 +1245,12 @@ const Combat = (() => {
         next();
         run();
       }
+      return true;
+    }
+    if (a === "battleDeathSequences" && !b.resolved) {
+      S().deathSequences = !S().deathSequences;
+      Game.save();
+      panel();
       return true;
     }
     if (a === "battleCloseUp" && !b.resolved) {
