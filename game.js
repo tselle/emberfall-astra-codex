@@ -1,6 +1,6 @@
 "use strict";
 const Game = (() => {
-  const releaseVersion = "v.2026.11.29.11";
+  const releaseVersion = "v.2026.11.29.12";
   const prefix = "emberfall.1.",
     $ = UI.$,
     btn = UI.btn,
@@ -469,7 +469,7 @@ const Game = (() => {
       const classes = Rules.classes.filter(cls => Rules.canEquip({cls}, it)).join(", ");
       const stats = it.type === "armour" ? `AC ${it.ac} (lower is better)` :
         `${it.damage.join("d")}${it.bonus ? " + " + it.bonus : ""} damage · ${it.range === 1 ? "Adjacent" : "Range " + it.range * 10 + " ft"}${it.bonus ? " · +" + it.bonus + " to hit" : ""}`;
-      return [stats, Data.wornDetails(it), "Equippable by: " + classes].filter(Boolean).join(" · ");
+      return [stats, Data.fireRateText(it), Data.wornDetails(it), "Equippable by: " + classes].filter(Boolean).join(" · ");
     }
     const sp = Data.spell(it.spell);
     return `${it.type} · ${it.charges} ${it.charges === 1 ? "charge" : "charges"} · ${sp.name}: ${Data.spellDetails(sp)}` +
@@ -693,7 +693,7 @@ const Game = (() => {
         " gp" +
         (gear
           ? it.type === "weapon"
-            ? " · " + it.damage.join("d") + " damage · range " + it.range
+            ? " · " + it.damage.join("d") + " damage · range " + it.range + (it.missile ? ' · ' + Data.fireRateText(it) : '')
             : " · AC " + it.ac
           : "") +
         "</p>" +

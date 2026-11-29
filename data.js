@@ -207,7 +207,7 @@ Rootfast Covenant|buff|8|2|2d4|7|-|An ancient covenant steadies every ally under
   const weapons = [
     ["Dagger", 4, 1, 2],
     ["Longsword", 8, 1, 15],
-    ["Shortbow", 6, 8, 30],
+    ["Shortbow", 6, 8, 30, 2],
     ["Mace", 6, 1, 8],
     ["Staff", 6, 1, 2],
     ["Hand axe", 6, 1, 5],
@@ -218,26 +218,26 @@ Rootfast Covenant|buff|8|2|2d4|7|-|An ancient covenant steadies every ally under
     ["Falchion", 8, 1, 18],
     ["Pike", 8, 2, 10],
     ["Flail", 8, 1, 14],
-    ["Longbow", 8, 10, 60],
-    ["Light crossbow", 6, 9, 35],
-    ["Sling", 4, 6, 1],
+    ["Longbow", 8, 10, 60, 2],
+    ["Light crossbow", 6, 9, 35, 1],
+    ["Sling", 4, 6, 1, 1],
     ["Morningstar", 8, 1, 10],
     ["Scythe", 8, 1, 6],
-    ["Heavy crossbow", 10, 10, 50],
+    ["Heavy crossbow", 10, 10, 50, .5],
     ["Glaive", 10, 2, 18],
     ["Greatsword", 10, 1, 50],
-    ["Throwing knife", 4, 4, 3],
-    ["Hatchet", 4, 3, 4],
-    ["Javelin", 6, 5, 4],
+    ["Throwing knife", 4, 4, 3, 2],
+    ["Hatchet", 4, 3, 4, 1],
+    ["Javelin", 6, 5, 4, 1],
   ];
-  for (const [base, sides, range, price] of weapons) {
+  for (const [base, sides, range, price, fireRate] of weapons) {
     tiers.forEach((prefix, bonus) =>
       add(
         prefix + (bonus ? base.toLowerCase() : base),
         "weapon",
         tierLevels[bonus],
         price + 250 * bonus ** 2,
-        { base: key(base), damage: [1, sides], range, bonus, missile: range > 2 },
+        { base: key(base), damage: [1, sides], range, bonus, missile: !!fireRate, fireRate },
       ),
     );
   }
@@ -501,5 +501,6 @@ Signet of the Open Tomb|19|3850|undead=3,drainWard=1|The stone is engraved on th
   }
   const itemById = new Map(items.map((item) => [item.id, item]));
   const spellById = new Map(spells.map((spell) => [spell.id, spell]));
-  return { items, spells, spellDetails, wearSlots, slotsFor, wornDetails, item: (id) => itemById.get(id), spell: (id) => spellById.get(id) };
+  const fireRateText = it => !it?.fireRate ? '' : it.fireRate < 1 ? '1 shot every 2 rounds' : `${it.fireRate} shot${it.fireRate === 1 ? '' : 's'} per round`;
+  return { items, spells, fireRateText, spellDetails, wearSlots, slotsFor, wornDetails, item: (id) => itemById.get(id), spell: (id) => spellById.get(id) };
 })();

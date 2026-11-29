@@ -715,6 +715,38 @@ function playAutoFight() {
       "archer attacks the foe through the intervening companion on the same turn");
     Game.setState(JSON.parse(reset)); UI.close();
   });
+  step('Missile volleys roll each shot and heavy crossbows retain reload time', () => {
+    const snapshot = JSON.stringify(state()), random = Math.random;
+    try {
+      state().combatAnimations = false;
+      Combat.begin('cellar_rat','test/fire-rate',true);
+      let b = state().battle;
+      const i = b.units.findIndex(v => !v.enemy && v.index === 0), p = state().party[0];
+      const foe = b.units.find(v => v.enemy);
+      b.order = [i,b.units.findIndex(v => !v.enemy && v.index === 1)];
+      b.field.grid = Array(14).fill('.'.repeat(18));
+      Object.assign(b.units[i],{x:1,y:1}); Object.assign(foe,{x:4,y:1,hp:10000});
+      p.level = 7;
+      const fire = () => {
+        b.index = 0; b.mode = 'attack';
+        const rows = state().combatHistory[b.rollBook].rows, before = rows.length;
+        command('battleTarget','4,1');
+        return rows.slice(before).filter(line => line.includes(p.name+' attacks ')).length;
+      };
+      const rates = {shortbow:2,longbow:2,throwing_knife:2,sling:1,hatchet:1,javelin:1,light_crossbow:1,heavy_crossbow:.5};
+      for (const [id,rate] of Object.entries(rates)) {
+        check(Data.items.filter(it=>it.base===id).every(it=>it.fireRate===rate), 'enchanted rates: '+id);
+        p.weapon = id; Math.random = () => .01;
+        check(fire() === Math.max(1,rate), 'misses still use full volley: '+id);
+      }
+      const ready = b.units[i].reloadRound;
+      Game.setState(JSON.parse(JSON.stringify(state()))); b = state().battle;
+      b.round = ready-1;
+      check(fire()===0 && b.index===0, 'reload round survives a save and forbids another shot');
+      b.round = ready; Math.random = () => .99;
+      check(fire()===1, 'loaded heavy crossbow fires once even for a level 7 warrior on a hit');
+    } finally { Math.random=random; Game.setState(JSON.parse(snapshot)); UI.close(); Game.finish(); }
+  });
   step("Attack sight can pass through a narrow opening from the attacker's square", () => {
     let grid = [".........", ".#..#....", ".........", ".........", "........."];
     let a = {x:0, y:0}, b = {x:8, y:4};

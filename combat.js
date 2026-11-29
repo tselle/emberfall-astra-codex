@@ -321,7 +321,17 @@ const Combat = (() => {
     return Battlefield.flood(grid(), {x:u.x,y:u.y}, movementLeft(u), occupied, allies, trace)
       .filter(tile => !fallen.has(tile.y * W + tile.x));
   }
+  function reloading(u, weapon) {
+    return weapon?.fireRate < 1 && B().round < (u.reloadRound || 0);
+  }
   function strike(u, v) {
+    const weapon = !u.enemy && Data.item(P(u).weapon);
+    if (reloading(u, weapon)) return;
+    if (weapon?.fireRate < 1) u.reloadRound = B().round + 1 / weapon.fireRate;
+    const shots = Math.max(1, weapon?.fireRate || 1);
+    for (let shot = 1; shot <= shots && alive(v); shot++) strikeOnce(u, v, shots > 1 ? ` · shot ${shot}/${shots}` : '');
+  }
+  function strikeOnce(u, v, shotLabel = '') {
     let m = u.enemy ? M(u) : null,
       p = u.enemy ? null : P(u),
       w = p && Data.item(p.weapon),
@@ -354,7 +364,7 @@ const Combat = (() => {
     const positionNote = arc === 'front' && !back ? '' : ` · ${arc}${positional ? ' · '+(back?'backstab':'rear')+' +'+positional+' to hit' : ''} · AC ${ac}`;
     const face = Rules.roll(20), total = face + modifier;
     const hit = face === 20 || (face !== 1 && total >= target);
-    Journal.recordRoll(B(), `${name(u)} attacks ${name(v)}: d20 [${face}]${signed(modifier)} = ${total} vs ${target} · ${hit ? 'hit' : 'miss'}${positionNote}`);
+    Journal.recordRoll(B(), `${name(u)} attacks ${name(v)}${shotLabel}: d20 [${face}]${signed(modifier)} = ${total} vs ${target} · ${hit ? 'hit' : 'miss'}${positionNote}`);
     queueEffect(v, range(u) > 1 ? "missile" : "melee", hit, {weapon:w?.name, style:m?.strikeStyle});
     if (!hit) {
       log(name(u) + " misses " + name(v) + ".");
@@ -389,9 +399,9 @@ const Combat = (() => {
         log("The touch drains " + name(v) + " of vitality.");
       }
     }
-    if (p && Rules.warrior(p.cls) && lev >= 7 && !u.extra && alive(v)) {
+    if (p && !w?.missile && Rules.warrior(p.cls) && lev >= 7 && !u.extra && alive(v)) {
       u.extra = true;
-      strike(u, v);
+      strikeOnce(u, v);
       u.extra = false;
     }
   }
@@ -400,6 +410,7 @@ const Combat = (() => {
     return n > 1 ? n * scale() : n;
   }
   function canStrike(u, v, weapon = P(u)?.weapon) {
+    if (!u.enemy && reloading(u,Data.item(weapon))) return false;
     const reach = range(u, weapon);
     const melee = u.enemy ? reach === 1 : !Data.item(weapon)?.missile;
     if (melee && dist(u, v) === 1) return true;
@@ -495,6 +506,10 @@ const Combat = (() => {
     const inReach = foes.find(v => canStrike(u, v));
     if (inReach) {
       strike(u, inReach);
+      return;
+    }
+    if (!u.enemy && reloading(u,Data.item(P(u).weapon))) {
+      log(name(u) + ' reloads the heavy crossbow.');
       return;
     }
     if (!movementLeft(u)) return;
@@ -1172,6 +1187,10 @@ const Combat = (() => {
                 .name +
               "."
             : "";
+    if (b.mode === 'attack' && !b.auto && !b.resolved && !u.enemy && Data.item(p.weapon)?.missile) {
+      instruction = reloading(u,Data.item(p.weapon)) ? `Reloading · ready in round ${u.reloadRound}. Choose another action or end the turn.` :
+        instruction + ' ' + Data.fireRateText(Data.item(p.weapon)) + '.';
+    }
     if (b.mode === "hands") instruction = "Choose yourself or a wounded adjacent ally to restore up to " + 2 * p.level + " HP. Once per day.";
     let selectedSpell;
     if (["spell", "item"].includes(b.mode)) {
