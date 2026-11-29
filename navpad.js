@@ -29,12 +29,12 @@ const Navpad = (() => {
     let pad = UI.$("touchpad");
     pad.classList.toggle("active", on);
     pad.innerHTML = [
-      ["strafeLeft", "↖", "Sidestep left"],
-      ["left", "↶", "Turn left"],
-      ["forward", "↑", "Forward"],
-      ["back", "↓", "Backward"],
-      ["right", "↷", "Turn right"],
-      ["strafeRight", "↗", "Sidestep right"],
+      ["strafeLeft", "Q", "Sidestep left"],
+      ["forward", "W", "Forward"],
+      ["strafeRight", "E", "Sidestep right"],
+      ["left", "A", "Turn left"],
+      ["back", "S", "Backward"],
+      ["right", "D", "Turn right"],
     ]
       .map(
         ([a, g, l]) =>
@@ -49,10 +49,6 @@ const Navpad = (() => {
           "</button>",
       )
       .join("");
-    if (on) {
-      let scene = UI.$("view").closest?.(".scene-shell") || UI.$("view").parentElement;
-      scene.insertAdjacentElement("afterend", pad);
-    }
   }
   function bind() {
     let last = 0;

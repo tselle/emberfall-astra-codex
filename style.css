@@ -1039,25 +1039,28 @@ main [hidden] { display: none !important; }
   .view-options label, .view-options summary { min-height: 44px; }
 }
 #touchpad.active {
-  display: flex;
-  justify-content: center;
-  gap: 5px;
-  flex-wrap: wrap;
-  padding-bottom: 12px;
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 2px;
 }
 #touchpad button {
-  min-width: 44px;
-  min-height: 42px;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  background: rgba(14, 20, 21, .35);
+  border: 1px solid rgba(237, 222, 188, .55);
+  color: #fff1cb;
+  text-shadow: 0 1px 2px #000;
+  font: bold 14px var(--sans);
+  touch-action: manipulation;
 }
+#touchpad button:active { background: rgba(115, 92, 53, .65); }
 #view {
   touch-action: pan-y;
-}
-#touchpad.active {
-  margin-top: 8px;
-  padding: 0;
-}
-#touchpad button {
-  font-size: 19px;
 }
 #modal-body:has(#full-map) {
   padding: 12px 18px;

@@ -288,12 +288,7 @@ const UI = (() => {
       wild: "Wilderness",
     }[s.area];
     $("bearing").innerHTML = icon("compass") + "NESW"[s.dir];
-    $("scene-caption").textContent =
-      s.area === "town"
-        ? "Market street"
-        : s.area === "wild"
-          ? Wilds.names[Game.world.wild.grid[s.y][s.x]]
-          : "Exploring on foot";
+    $("scene-note").textContent = s.area === "wild" ? "· " + Wilds.names[Game.world.wild.grid[s.y][s.x]] : "";
     $("interact").innerHTML = esc(Game.contextLabel()) + " <kbd>↵</kbd>";
     const signature = s.party
       .map((p) => [p.name, p.cls, p.level, p.xp, p.hp, p.maxHp, p.portrait, p.handsDay === Math.floor(s.minutes / 1440), JSON.stringify([p.ready, p.plan, p.customCircles, p.book, p.stats?.[4]])].join("/"))

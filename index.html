@@ -46,13 +46,11 @@
           <div class="scene frame">
             <canvas id="view" width="640" height="326" aria-label="First-person exploration view"></canvas>
             <div class="scene-title" id="scene-heading">
-              <div class="eyebrow"><span class="live-light"></span><span id="biome">Settlement</span></div>
+              <div class="eyebrow"><span class="live-light"></span><span id="biome">Settlement</span><span id="scene-note"></span></div>
               <h1 id="location">Thornwick</h1>
             </div>
             <div class="bearing" id="bearing"></div>
-            <div class="scene-caption" id="scene-note">
-              <span data-icon="pin"></span><span id="scene-caption">Market street</span>
-            </div>
+            <div id="touchpad" role="group" aria-label="Movement controls"></div>
             <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
           </div>
             <button id="interact" data-act="interact" title="Interact with the square ahead">Interact <kbd>↵</kbd></button>
@@ -95,7 +93,6 @@
         ><span><kbd>Q E</kbd> Sidestep</span><span><kbd>1–6</kbd> Character sheet</span
         ><span class="footer-right" id="save-status"></span>
       </footer>
-      <div id="touchpad"></div>
     </main>
     <dialog id="dialog">
       <div class="modal-head">
