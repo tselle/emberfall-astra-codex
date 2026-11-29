@@ -192,6 +192,7 @@ const Combat = (() => {
   function round() {
     let b = B();
     b.round++;
+    b.deferred = {};
     let rolls = b.units.map((u, i) => ({
       i,
       r: checkRoll(name(u) + ' initiative', 10, u.enemy ? 0 : -Math.floor((P(u).stats[1] - 10) / 4) - Rules.gearBonus(P(u), "initiative")),
@@ -657,19 +658,28 @@ const Combat = (() => {
     requestAnimationFrame(frame);
     return true;
   }
+  function canWait(b) {
+    return !Object.hasOwn(b.deferred || {}, b.order[b.index]) &&
+      b.order.slice(b.index + 1).some(i => alive(b.units[i]));
+  }
+  function enterSlot(b) {
+    // Returning to a deferred turn is not a second start-of-turn tick.
+    const id = b.order[b.index];
+    b.started = Object.hasOwn(b.deferred || {}, id);
+    b.moved = b.deferred?.[id] || 0;
+    b.mode = 'attack';
+    b.selection = '';
+  }
   function next() {
     let b = B();
     b.resolved = false;
     if (b.auto === "turn") b.auto = false;
     b.index++;
-    b.moved = 0;
-    b.mode = "attack";
-    b.selection = "";
     if (b.index >= b.order.length) {
       b.surprise = false;
       round();
     }
-    b.started = false;
+    enterSlot(b);
   }
   let scheduledBattle;
   function run() {
@@ -1086,7 +1096,7 @@ const Combat = (() => {
         ["Move", "move", "2"],
         ["Spell", "spells", "3"],
         ["Item", "items", "4"],
-        [b.moved ? "End turn" : "Wait", "wait", "5"],
+        ...(canWait(b) ? [["Wait until round end", "wait", "5"], ["End turn", "endTurn"]] : [["End turn", "endTurn", "5"]]),
         ["Flee", "flee", "6"],
         ["Auto-fight", "auto", "7"],
         ["Auto this turn", "autoTurn", "92"],
@@ -1320,7 +1330,17 @@ const Combat = (() => {
       return true;
     }
     if (arg === "wait") {
-      log(name(u) + (b.moved ? " ends the turn." : " holds position."));
+      if (!canWait(b)) return true;
+      const [id] = b.order.splice(b.index, 1);
+      (b.deferred ??= {})[id] = b.moved || 0;
+      b.order.push(id);
+      log(name(u) + " waits until the end of this round.");
+      enterSlot(b); // The next combatant shifted into the current index.
+      run();
+      return true;
+    }
+    if (arg === "endTurn") {
+      log(name(u) + " ends the turn.");
       next();
       run();
       return true;

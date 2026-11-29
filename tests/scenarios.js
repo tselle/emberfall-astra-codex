@@ -257,6 +257,34 @@ function playAutoFight() {
     UI.close();
     Game.finish();
   });
+  step("Wait defers an unspent action in the same round, including across a save", () => {
+    const snapshot = JSON.stringify(state()), random = Math.random;
+    try {
+      state().combatAnimations = false;
+      Combat.begin('cellar_rat', 'test/wait', true);
+      let b = state().battle;
+      const a = b.units.findIndex(v => !v.enemy), c = b.units.findIndex((v,i) => !v.enemy && i !== a);
+      b.order = [...b.order.filter(i => i !== a && i !== c),a,c];
+      b.index = b.order.length-2;
+      b.started = true; b.moved = 2; b.units[a].buff = 2;
+      const round = b.round;
+      command('battleAction','wait');
+      check(b.order.at(-1) === a && b.order[b.index] === c && b.moved === 0 && b.round === round, 'wait moves only this actor to the back');
+      Game.setState(JSON.parse(JSON.stringify(state()))); b = state().battle;
+      command('battleAction','endTurn');
+      check(b.order[b.index] === a && b.round === round && b.moved === 2 && b.units[a].buff === 2, 'remaining movement and start effects preserved');
+      command('battleAction','wait');
+      check(b.order[b.index] === a && b.round === round, 'cannot repeatedly defer or skip the last slot');
+      const foe = b.units.find(v => v.enemy);
+      b.field.grid = Array(14).fill('.'.repeat(18));
+      Object.assign(b.units[a],{x:0,y:0}); Object.assign(foe,{x:1,y:0,hp:1});
+      Math.random = () => .99;
+      command('battleTarget','1,0');
+      check(!state().battle && state().cleared['test/wait'], 'deferred actor can attack before another round');
+    } finally {
+      Math.random = random; Game.setState(JSON.parse(snapshot)); UI.close(); Game.finish();
+    }
+  });
   step("A combatant can split movement and then attack before initiative advances", () => {
     const snapshot = JSON.stringify(state());
     Combat.begin("cellar_rat", "test/advance");
@@ -400,7 +428,7 @@ function playAutoFight() {
         enemies.forEach((u, i) => { if (i < kills) u.hp = 0; else u.fled = true; });
         rolled.length = 0;
         Math.random = () => chance;
-        command("battleAction", "wait");
+        command("battleAction", "endTurn");
         check(!state().battle, "victory resolved");
         return rolled.join(",");
       }
