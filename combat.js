@@ -1117,9 +1117,9 @@ const Combat = (() => {
         ...(canWait(b) ? [["Wait until round end", "wait", "5"], ["End turn", "endTurn"]] : [["End turn", "endTurn", "5"]]),
         ["Flee", "flee", "6"],
         ["Auto-fight", "auto", "7"],
-        ["Auto this turn", "autoTurn", "92"],
+        ["Auto this turn", "autoTurn", "8"],
       ];
-    if (p && (p.cls === "Cleric" || (p.cls === "Paladin" && p.level >= 3))) modes.push(["Turn undead", "turn", "8"]);
+    if (p && (p.cls === "Cleric" || (p.cls === "Paladin" && p.level >= 3))) modes.push(["Turn undead", "turn", "92"]);
     if (p?.alternateWeapon) modes.push(["Switch to " + Data.item(p.alternateWeapon).name, "switchWeapon", "93"]);
     if (p?.cls === "Paladin") modes.push(["Lay on Hands", "hands", "91"]);
     const buttons = (b.auto || b.resolved ? [] : modes)

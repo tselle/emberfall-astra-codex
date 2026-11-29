@@ -253,6 +253,9 @@ function playAutoFight() {
     b.index = b.order.indexOf(i);
     Combat.panel();
     check(UI.$("modal-body").innerHTML.includes("Lay on Hands"), "Paladin combat action");
+    const actions = UI.$('modal-body').innerHTML;
+    check(/data-arg="autoTurn"[^>]*data-shortcut="8"/.test(actions), '8 automates this turn');
+    if (p.level >= 3) check(/data-arg="turn"[^>]*data-shortcut="92"/.test(actions), 'Turn undead uses 9 then 2');
     p.hp = p.maxHp - 1;
     command("battleAction", "hands");
     command("battleTarget", b.units[i].x + "," + b.units[i].y);
