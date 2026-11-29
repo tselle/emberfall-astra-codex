@@ -1142,14 +1142,9 @@ const Combat = (() => {
     }).join("");
     let choices =
       b.mode === "spells"
-        ? Object.entries(p.ready)
-            .filter(([, n]) => n > 0)
-            .map(([id, n]) => {
-              const sp = Data.spell(id);
-              return '<div class="spell-choice">' + UI.btn(sp.name + " ×" + n, "battleSpell", id) +
-                "<small>" + UI.esc(Data.spellDetails(sp)) + "</small></div>";
-            })
-            .join("")
+        ? UI.spellGroups(Object.keys(p.ready).filter(id => p.ready[id] > 0), sp =>
+            '<div class="spell-choice">' + UI.btn(sp.name + " ×" + p.ready[sp.id], "battleSpell", sp.id) +
+            "<small>" + UI.esc(Data.spellDetails(sp)) + "</small></div>")
         : b.mode === "items"
           ? usableItems(p).map(([key, obj]) => UI.btn(Data.item(obj.id).name +
                 (typeof key === "string" ? " · " + Data.wearSlots[key] : ""), "battleItem", key))

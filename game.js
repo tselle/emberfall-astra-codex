@@ -1,6 +1,6 @@
 "use strict";
 const Game = (() => {
-  const releaseVersion = "v.2026.11.28.10";
+  const releaseVersion = "v.2026.11.28.11";
   const prefix = "emberfall.1.",
     $ = UI.$,
     btn = UI.btn,
@@ -592,22 +592,15 @@ const Game = (() => {
             btn(s.creeping ? "Stop creeping" : "Creep ahead", "creep", i)
           : "") +
         (p.book.length
-          ? "<h3>Spell memorization</h3><p>Each copy gives one cast after rest. Remove a copy to free a slot. Planned / total by circle · " +
-            (caps.map((cap, j) => plans[j].length + "/" + cap).join(" · ") || "None yet") +
-            (p.cls === "Cleric" ? " (includes Wisdom bonus: " +
-              Rules.slots(p).map((_, i) => "+" + Rules.wisdomBonus(p, i + 1)).join(" / ") + ")" : "") +
-            "</p>" +
-            p.book
-              .map((id) => {
-                let sp = Data.spell(id);
+          ? "<h3>Spell memorization</h3><p>Each copy gives one cast after rest. Remove a copy to free a slot.</p>" +
+            UI.spellGroups(p.book, (sp) => {
+                const id = sp.id;
                 const plan = plans[sp.level - 1] || [];
                 const copies = plan.filter(k => k === id).length;
                 return (
                   '<div class="listrow"><span>' +
                   sp.name +
-                  " <small>· Circle " +
-                  sp.level +
-                  " · " +
+                  " <small>· " +
                   (p.ready[id] || 0) +
                   " ready · " + copies + " planned</small><br><small>" + esc(Data.spellDetails(sp)) + "</small></span>" +
                   btn("−1", "unprepare", i + "," + id, !copies) +
@@ -617,8 +610,12 @@ const Game = (() => {
                       !s.party.some(ally => ally.hp < ally.maxHp)) : "") +
                   "</div>"
                 );
+              }, level => {
+                const cap = caps[level - 1] || 0;
+                if (!cap) return ' · No slots yet';
+                const bonus = p.cls === 'Cleric' ? Rules.wisdomBonus(p, level) : 0;
+                return ` · ${plans[level - 1].length}/${cap} slots planned` + (bonus ? ` (includes +${bonus} Wisdom)` : '');
               })
-              .join("")
           : ""),
       "Character sheet",
     );

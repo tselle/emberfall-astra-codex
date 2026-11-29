@@ -185,6 +185,9 @@ function playAutoFight() {
     const p = state().party[caster], ally = state().party[0], heal = "cure_light_wounds";
     const prepareArg = caster + "," + heal;
     const capacity = Rules.slots(p)[0];
+    command('sheet', String(caster));
+    const sheetLevels = [...UI.$('modal-body').innerHTML.matchAll(/<legend>Level (\d+)/g)].map(m => +m[1]);
+    check(String(sheetLevels) === String([...new Set(p.book.map(id => Data.spell(id).level))].sort((a,b)=>a-b)), 'spellbook grouped by ascending level');
     for (const id of Rules.plannedSpells(p, 1)) command("unprepare", caster + "," + id);
     for (let i = 0; i <= capacity; i++) command("prepare", prepareArg);
     check(Rules.plannedSpells(p, 1).length === capacity, "circle slot limit");
@@ -213,6 +216,8 @@ function playAutoFight() {
     const wounded = state().party[recipient.index];
     wounded.hp = 0;
     command("battleAction", "spells");
+    const readyLevels = [...UI.$('modal-body').innerHTML.matchAll(/<legend>Level (\d+)/g)].map(m => +m[1]);
+    check(String(readyLevels) === String([...new Set(Object.keys(p.ready).filter(id => p.ready[id]>0).map(id => Data.spell(id).level))].sort((a,b)=>a-b)), 'battle groups contain only ready spell levels');
     command("battleSpell", heal);
     check(UI.$("modal-body").innerHTML.includes("Heal " + wounded.name + " · Downed (0 HP)"), "downed ally has an explicit heal action");
     const targetKey = recipient.x + "," + recipient.y;

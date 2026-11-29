@@ -368,5 +368,16 @@ const UI = (() => {
       "Field guide",
     );
   }
-  return { $, esc, btn, icon, partyOrder, init, dialogKey, modal, close, time, paint, help };
+  function spellGroups(ids, renderSpell, summary = () => '') {
+    const groups = new Map();
+    for (const id of ids) {
+      const sp = Data.spell(id);
+      if (!groups.has(sp.level)) groups.set(sp.level, []);
+      groups.get(sp.level).push(sp);
+    }
+    return [...groups].sort(([a], [b]) => a - b).map(([level, spells]) =>
+      `<fieldset class="spell-group"><legend>Level ${level}${esc(summary(level))}</legend>` +
+      spells.map(renderSpell).join('') + '</fieldset>').join('');
+  }
+  return { $, esc, btn, icon, partyOrder, init, dialogKey, modal, close, time, paint, help, spellGroups };
 })();
