@@ -505,8 +505,18 @@ function playAutoFight() {
     const stock = UI.$("modal-body").innerHTML;
     check(stock.includes("1d8 damage · Adjacent") && stock.includes("AC 8 (lower is better)") && stock.includes("Equippable by:"), "shop equipment stats before purchase");
     check(stock.includes("Cure Light Wounds: Restore 1d8 HP") && stock.includes("1 charge"), "shop magic item stats before purchase");
+    for (const tab of ['Weapons','Armor','Scrolls','Items']) {
+      command('shopTab', tab);
+      const html = UI.$('modal-body').innerHTML;
+      const offers = [...html.matchAll(/data-act="buy" data-arg="([^"]+)"/g)].map(m => Data.item(m[1]));
+      const accepts = it => tab === 'Weapons' ? it.type === 'weapon' : tab === 'Armor' ? it.type === 'armour' || it.slot === 'offhand' :
+        tab === 'Scrolls' ? it.type === 'scroll' : !['armour','weapon','scroll'].includes(it.type) && it.slot !== 'offhand';
+      check(offers.length && offers.every(accepts), 'shop category: '+tab);
+      for (const m of html.matchAll(/data-act="sell" data-arg="(\d+)"/g)) check(accepts(Data.item(state().inventory[+m[1]].id)), 'filtered sell index');
+    }
     const carried = state().inventory.length;
     command("buy", "healing_potion");
+    check(UI.$('modal-body').innerHTML.includes('aria-labelledby="shop-tab-Items"'), 'buy preserves category');
     check(state().inventory[carried].id === "healing_potion" && state().gold === 182, "buy potion");
     check(UI.$("modal-body").innerHTML.includes("Sell · 9 gp"), "show resale offer");
     command("sell", carried);

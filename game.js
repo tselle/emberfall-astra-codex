@@ -1,6 +1,6 @@
 "use strict";
 const Game = (() => {
-  const releaseVersion = "v.2026.11.29.10";
+  const releaseVersion = "v.2026.11.29.11";
   const prefix = "emberfall.1.",
     $ = UI.$,
     btn = UI.btn,
@@ -480,9 +480,15 @@ const Game = (() => {
     const fraction = it.charges && !it.rechargeable ? (o.charges ?? it.charges) / it.charges : 1;
     return Math.max(1, Math.floor(it.price * fraction / 2));
   }
-  function shop() {
+  const shopTabs = ['All','Weapons','Armor','Scrolls','Items'];
+  let currentShopTab = 'All';
+  function shop(tab = 'All') {
+    currentShopTab = tab;
+    const matches = it => tab === 'All' || tab === (it.type === 'weapon' ? 'Weapons' :
+      it.type === 'armour' || it.slot === 'offhand' ? 'Armor' : it.type === 'scroll' ? 'Scrolls' : 'Items');
     const carried = s.inventory.map((o, i) => {
       const it = Data.item(o.id);
+      if (!matches(it)) return '';
       const charges = it.charges ? ` · ${o.charges ?? it.charges}/${it.charges} charges` : "";
       return '<div class="listrow"><span>' + esc(it.name) + charges + "</span>" +
         btn("Sell · " + resalePrice(o) + " gp", "sell", i) + "</div>";
@@ -491,10 +497,13 @@ const Game = (() => {
       "The outfitter",
       "<p>Company purse · " +
         s.gold +
-        " gp</p><h3>Sell from company inventory</h3>" +
-        (carried || "<p>No carried items to sell.</p>") +
+        ' gp</p><div class="btns shop-tabs" role="tablist" aria-label="Shop categories">' +
+        shopTabs.map(t => `<button type="button" class="btn${t===tab?' primary':''}" role="tab" id="shop-tab-${t}" aria-selected="${t===tab}" tabindex="${t===tab?0:-1}" aria-controls="shop-stock" data-act="shopTab" data-arg="${t}">${t}</button>`).join('') +
+        `</div><div role="tabpanel" id="shop-stock" aria-labelledby="shop-tab-${tab}"><h3>Sell from company inventory</h3>` +
+        (carried || "<p>No matching items to sell.</p>") +
         "<h3>Buy from the outfitter</h3>" +
-        Treasure.shop(...world.adventure.range)
+        (Treasure.shop(...world.adventure.range)
+          .filter(id => matches(Data.item(id)))
           .map((id) => {
             let it = Data.item(id);
             return (
@@ -505,9 +514,15 @@ const Game = (() => {
               "</div>"
             );
           })
-          .join(""),
+          .join("") || '<p>No matching items in stock.</p>') + '</div>',
       "Market",
     );
+    for (const button of document.querySelectorAll('.shop-tabs [role="tab"]')) button.onkeydown = e => {
+      const i = shopTabs.indexOf(tab), n = shopTabs.length;
+      const next = {ArrowLeft:(i+n-1)%n, ArrowRight:(i+1)%n, Home:0, End:n-1}[e.key];
+      if (next === undefined) return;
+      e.preventDefault(); act('shopTab',shopTabs[next]);
+    };
   }
   function equipment(i) {
     const p = s.party[i];
@@ -903,6 +918,12 @@ const Game = (() => {
         service(arg);
         break;
       }
+      case 'shopTab':
+        if (shopTabs.includes(arg)) {
+          shop(arg);
+          $("shop-tab-" + arg)?.focus?.();
+        }
+        return;
       case "sell": {
         const i = Number(arg);
         if (!Number.isInteger(i) || !s.inventory[i]) break;
@@ -910,7 +931,7 @@ const Game = (() => {
         s.inventory.splice(i, 1);
         s.gold += price;
         note("Sold " + Data.item(o.id).name + " for " + price + " gp.");
-        shop();
+        shop(currentShopTab);
         break;
       }
       case "buy": {
@@ -920,7 +941,7 @@ const Game = (() => {
           s.inventory.push({ id: it.id });
           note("Purchased " + it.name + ".");
         }
-        shop();
+        shop(currentShopTab);
         break;
       }
       case "train": {
