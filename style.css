@@ -1119,6 +1119,16 @@ dialog.atlas-page #modal-body {
   grid-template-columns: minmax(0, 1fr) minmax(13rem, 21%);
   gap: 12px;
 }
+.attack-inset {
+  margin: 0 0 .6rem;
+  padding: .45rem;
+  border: 1px solid var(--edge);
+  background: #1d2828;
+}
+.attack-inset h3 { margin: 0; }
+.attack-inset canvas { display: block; width: 100%; height: auto; background: radial-gradient(ellipse at center,#435550,#1c292b); }
+.attack-inset canvas[hidden] { display: none; }
+.attack-inset figcaption { font-size: .85rem; overflow-wrap: anywhere; }
 .combat-roster button {
   padding: 3px 6px;
   margin: 2px;

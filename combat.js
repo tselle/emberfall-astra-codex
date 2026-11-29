@@ -548,16 +548,49 @@ const Combat = (() => {
     Game.finish();
     return true;
   }
-  const effects = new WeakMap();
+  const effects = new WeakMap(), lastCloseUps = new WeakMap();
+  // Stage the same event at portrait scale. This view never rolls dice or advances a turn.
+  function drawCloseUp(b, event, progress) {
+    const shot = lastCloseUps.get(b);
+    if (!S().attackCloseUp || !shot) return;
+    const canvas = UI.$('attack-closeup'), caption = UI.$('attack-caption');
+    if (!canvas || !caption) return;
+    const {source, target} = shot, e = event || shot.event;
+    const p = progress ?? .72, melee = e.kind === 'melee';
+    const from = [27,44], to = target === source ? from : [88,44];
+    const g = canvas.getContext('2d');
+    g.setTransform(canvas.width/116,0,0,canvas.height/52,0,0);
+    g.clearRect(0,0,116,52);
+    const action = melee ? AttackFX.meleePose(p) : Math.sin(Math.PI*p);
+    const recoil = e.hit && target !== source && p > .68 && !['heal','buff','cure'].includes(e.sp?.effect)
+      ? Math.sin(Math.PI*(p-.68)/.32) : 0;
+    function figure(v,x,facing,pose,hit) {
+      g.fillStyle = 'rgba(12,20,20,.6)'; g.beginPath(); g.ellipse(x,45,12,3,0,0,Math.PI*2); g.fill();
+      Figures.unit(g,x,44-2*hit,P(v)?.portrait,v.enemy ? M(v).name : null,v.enemy ? null : P(v).cls,
+        {phase:p*4,stride:0,action:pose,facing,hit});
+    }
+    if (target && target !== source) figure(target,to[0]+3*recoil,-1,0,recoil);
+    figure(source,from[0]+(melee ? .55*(to[0]-from[0])*action : 0),1,action,0);
+    AttackFX.draw(g,e,p,from,to);
+    canvas.hidden = false;
+    const label = `${name(source)} · ${e.sp?.name || ({melee:'Melee',missile:'Missile',breath:'Breath',spell:'Spell'})[e.kind]} → ${target ? name(target) : 'target square'}${e.hit ? '' : ' (miss)'}`;
+    if (caption.textContent !== label) caption.textContent = label;
+  }
   const attackTimes = {melee: 720, missile: 840, spell: 1060, breath: 1060};
   function animationsEnabled() {
     return S().combatAnimations ?? !matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
   function queueEffect(target, kind, hit, details = {}) {
-    if (!animationsEnabled()) return;
-    const b = B();
+    const animate = animationsEnabled();
+    if (!animate && !S().attackCloseUp) return;
+    const b = B(), event = { x:target.x, y:target.y, kind, hit, ...details };
+    if (S().attackCloseUp) {
+      event.shot = {source:actor(), target:b.units.includes(target) ? target : b.units.find(v => !v.fled && v.x===target.x && v.y===target.y)};
+      if (!animate) lastCloseUps.set(b,{...event.shot,event});
+    }
+    if (!animate) return;
     if (!effects.has(b)) effects.set(b, []);
-    effects.get(b).push({ x: target.x, y: target.y, kind, hit, ...details });
+    effects.get(b).push(event);
   }
   function playAttack() {
     const b = B(), sequence = effects.get(b);
@@ -583,7 +616,15 @@ const Combat = (() => {
       let elapsed = played;
       for (const e of sequence) {
         const length = attackTimes[e.kind];
-        if (elapsed < length) { render(undefined, e, elapsed / length); break; }
+        if (elapsed < length) {
+          const p = elapsed / length;
+          render(undefined, e, p);
+          if (e.shot) {
+            if (lastCloseUps.get(b)?.event !== e) lastCloseUps.set(b,{...e.shot,event:e});
+            drawCloseUp(b,e,p);
+          }
+          break;
+        }
         elapsed -= length;
       }
       requestAnimationFrame(frame);
@@ -1109,11 +1150,13 @@ const Combat = (() => {
     UI.modal(
       (b.auto ? "Auto-fight · " : "") + name(u) + "’s turn",
       '<div class="battle-overview"><div><canvas class="battle-canvas" id="battlefield" width="960" height="480" aria-label="Isometric battlefield"' +
-        (b.auto ? "" : ' tabindex="0"') + '></canvas></div><aside class="combat-roster" aria-label="Combatants"><h3>Combatants</h3>' +
+        (b.auto ? "" : ' tabindex="0"') + '></canvas></div><aside class="combat-roster" aria-label="Combatants">' +
+        (S().attackCloseUp ? '<figure class="attack-inset"><h3>Attack close-up</h3><canvas hidden id="attack-closeup" width="580" height="260" aria-label="Magnified attack scene"></canvas><figcaption id="attack-caption">Waiting for an attack.</figcaption></figure>' : '') + '<h3>Combatants</h3>' +
         roster + '<p id="unit-description"></p></aside></div>' +
         Journal.recentRolls(b) + (b.auto ? "" : "<small>Press shortcut digits in order. Arrow keys select a square. Enter confirms.</small>") + '<p class="muted">' + UI.esc(symbols.join(" · ")) + '</p><div class="btns">' +
         buttons + (!b.resolved && !b.proposedSpell ? UI.btn("Auto spells: " +
           ({yes:"Yes", no:"No", ask:"Ask"}[S().autoSpells] || "Yes"), "battleAutoSpells") : "") +
+        (!b.resolved ? UI.btn("Attack close-up: " + (S().attackCloseUp ? "On" : "Off"), "battleCloseUp") : "") +
         (!b.resolved ? UI.btn("Battle animations: " + (animationsEnabled() ? "On" : "Off"), "battleAnimations") : "") +
         "</div><p>" +
         instruction +
@@ -1139,6 +1182,7 @@ const Combat = (() => {
       row.onpointerleave = () => { hoveredUnit = undefined; render(); };
     }
     render();
+    if (S().attackCloseUp) drawCloseUp(b);
     if (b.auto && !b.resolved && !b.proposedSpell && scheduledBattle !== b) {
       scheduledBattle = b;
       Game.save();
@@ -1170,6 +1214,13 @@ const Combat = (() => {
         next();
         run();
       }
+      return true;
+    }
+    if (a === "battleCloseUp" && !b.resolved) {
+      S().attackCloseUp = !S().attackCloseUp;
+      if (!S().attackCloseUp) lastCloseUps.delete(b);
+      Game.save();
+      panel();
       return true;
     }
     if (a === "battleAnimations" && !b.resolved) {

@@ -301,6 +301,12 @@ function playAutoFight() {
       let drawFrame;
       globalThis.matchMedia = () => ({matches:true});
       check(UI.$("modal-body").innerHTML.includes("Battle animations: Off"), "reduced-motion default visible");
+      check(!UI.$('modal-body').innerHTML.includes('id="attack-closeup"'), 'close-up is opt-in');
+      command('battleCloseUp');
+      check(state().attackCloseUp && !state().combatAnimations && UI.$('modal-body').innerHTML.includes('id="attack-closeup"'), 'close-up independent of animations');
+      command('battleCloseUp');
+      check(!UI.$('modal-body').innerHTML.includes('id="attack-closeup"'), 'close-up can be removed');
+      command('battleCloseUp');
       let phase;
       Figures.unit = (...args) => { phase = args[6].phase; originalUnit(...args); };
       globalThis.requestAnimationFrame = draw => { drawFrame = draw; };
@@ -316,6 +322,7 @@ function playAutoFight() {
       check(UI.$("modal-body").innerHTML.includes("d20 [20]"), "winning attack shows actual die face");
       const first = performance.now() + 2000; // simulate a delayed first paint
       drawFrame(first);
+      check(UI.$('attack-caption').textContent.includes('Cellar Rat') && !UI.$('attack-closeup').hidden, 'close-up depicts winning attack');
       command("battleAction", "wait");
       check(b.order[b.index] === fighter, "input cannot advance playback");
       for (let i = 1; i <= 35 && state().battle; i++) drawFrame(first + i * 64);
