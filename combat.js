@@ -33,6 +33,15 @@ const Battlefield = (() => {
     }
     return cells;
   }
+  // Eight compass sectors, clockwise from north; a coincident target has no bearing.
+  function bearing(from, to, fallback) {
+    if (from.x === to.x && from.y === to.y) return fallback;
+    return (Math.round(Math.atan2(to.x-from.x, from.y-to.y)*4/Math.PI)+8)%8;
+  }
+  function attackArc(attacker, defender, heading) {
+    const offset = Math.abs(bearing(defender,attacker,heading) - heading);
+    return ['front','front','flank','rear flank','rear'][Math.min(offset,8-offset)];
+  }
   function create(id, units) {
     const s = Game.state, wild = s.area === "wild";
     const foe = Game.level.entities?.find(e => e.id === id);
@@ -89,6 +98,7 @@ const Battlefield = (() => {
       ally.x = formation[i].x;
       ally.y = formation[i].y;
     });
+    for (const unit of units) unit.heading = unit.enemy ? bearing(unit,start,(s.dir*2+4)%8) : s.dir*2;
     return { grid, place: wild ? Wilds.names[biome] : Game.level.name };
   }
   function visible(grid, a, b) {
@@ -146,7 +156,7 @@ const Battlefield = (() => {
       (i > 0 && rayReachesAttacker((sorted[i - 1] + angle) / 2)));
   }
   const toScreen = (x, y) => [420 + (x - y) * 29, 38 + (x + y) * 14];
-  return { width, height, surfaces, flood, create, visible, attackVisible, toScreen };
+  return { width, height, surfaces, flood, create, visible, attackVisible, toScreen, bearing, attackArc };
 })();
 
 const Combat = (() => {
@@ -298,7 +308,11 @@ const Combat = (() => {
     return B().moved === true ? 0 : Math.max(0, budget - (B().moved || 0));
   }
   const walks = new WeakMap();
+  const compass = ['N','NE','E','SE','S','SW','W','NW'];
+  const heading = u => u.heading ?? (S().dir*2 + (u.enemy ? 4 : 0))%8;
+  function faceTarget(u, target) { u.heading = Battlefield.bearing(u,target,heading(u)); }
   function relocate(u, destination) {
+    if (destination.steps) u.heading = Battlefield.bearing(destination.previous || u,destination,heading(u));
     if (destination.steps && animationsEnabled()) {
       const trail = [];
       for (let p = destination; p; p = p.previous) trail.push(toScreen(p.x,p.y));
@@ -325,8 +339,12 @@ const Combat = (() => {
         (p?.specialization && p.specialization === w?.base ? 1 : 0) +
         (p?.cls === "Ranger" ? 1 : 0) +
         (p ? Math.max(0, p.stats[w?.missile ? 1 : 0] - 15) : 0);
+    faceTarget(u,v);
+    const melee = range(u) === 1;
+    const arc = melee && !(v.enemy && M(v).special.includes('invisible'))
+      ? Battlefield.attackArc(u,v,heading(v)) : 'front';
     let back =
-      p?.cls === "Thief" &&
+      melee && p?.cls === "Thief" &&
       (B().surprise ||
         B().units.some(
           (t) =>
@@ -336,11 +354,14 @@ const Combat = (() => {
             dist(t, v) === 1 &&
             (t.x - v.x) * (u.x - v.x) + (t.y - v.y) * (u.y - v.y) < 0,
         ));
-    const target = (u.enemy ? m.thac0 : Rules.thac0(p.cls, p.level)) - (v.enemy ? M(v).ac : Rules.ac(P(v)));
-    const modifier = bon + (u.buff > 0 ? 2 : 0) - (u.debuff > 0 ? 2 : 0) + (back ? 4 : 0);
+    const ac = v.enemy ? M(v).ac : Rules.ac(P(v),arc);
+    const target = (u.enemy ? m.thac0 : Rules.thac0(p.cls, p.level)) - ac;
+    const positional = back ? 4 : arc === 'rear' ? 2 : 0;
+    const modifier = bon + (u.buff > 0 ? 2 : 0) - (u.debuff > 0 ? 2 : 0) + positional;
+    const positionNote = arc === 'front' && !back ? '' : ` · ${arc}${positional ? ' · '+(back?'backstab':'rear')+' +'+positional+' to hit' : ''} · AC ${ac}`;
     const face = Rules.roll(20), total = face + modifier;
     const hit = face === 20 || (face !== 1 && total >= target);
-    Journal.recordRoll(B(), `${name(u)} attacks ${name(v)}: d20 [${face}]${signed(modifier)} = ${total} vs ${target} · ${hit ? 'hit' : 'miss'}`);
+    Journal.recordRoll(B(), `${name(u)} attacks ${name(v)}: d20 [${face}]${signed(modifier)} = ${total} vs ${target} · ${hit ? 'hit' : 'miss'}${positionNote}`);
     queueEffect(v, range(u) > 1 ? "missile" : "melee", hit, {weapon:w?.name, style:m?.strikeStyle});
     if (!hit) {
       log(name(u) + " misses " + name(v) + ".");
@@ -417,6 +438,7 @@ const Combat = (() => {
       }
       if (m.special.includes("breath") && attackReaches(u, target, 5 * scale()) && (!u.breathed || checkRoll(name(u) + ' breath recharge', 6, 0, t => t === 1 ? 'ready' : 'not ready') === 1)) {
         u.breathed = true;
+        faceTarget(u,target);
         queueEffect(target, "breath", true, {color:m.breathColor});
         for (let v of foes.filter((v) => reaches(target, v, scale()))) {
           let n = dice(m.damage, name(u) + ' breath against ' + name(v));
@@ -472,6 +494,7 @@ const Combat = (() => {
     return tile.x >= origin.x && tile.x < origin.x + 2 * scale() && tile.y >= origin.y && tile.y < origin.y + 2 * scale() && visible(origin, tile);
   }
   function cast(u, sp, at) {
+    faceTarget(u,at);
     queueEffect(at, "spell", true, {sp});
     let b = B(),
       friendly = ["heal", "cure", "buff"].includes(sp.effect);
@@ -744,13 +767,13 @@ const Combat = (() => {
   function unitDescription(v) {
     if (v.enemy) {
       const m = M(v);
-      return rosterName(v) + " · " + hp(v) + "/" + m.hp + " HP · AC " + m.ac + ". " +
+      return rosterName(v) + " · " + hp(v) + "/" + m.hp + " HP · AC " + m.ac + " · Facing " + compass[heading(v)] + ". " +
         m.description + (m.special.length ? " Abilities: " + m.special.join(", ") + "." : "");
     }
     const p = P(v);
     if (downed(v)) return p.name + " is down. On a caster’s turn, choose Spell, select a ready healing spell, then choose Heal beside this name.";
     return p.name + " · Level " + p.level + " " + p.race + " " + p.cls + " · " +
-      p.hp + "/" + p.maxHp + " HP · AC " + Rules.ac(p) + ". " +
+      p.hp + "/" + p.maxHp + " HP · AC " + Rules.ac(p) + " · Facing " + compass[heading(v)] + ". " +
       (Data.item(p.weapon)?.name || "Unarmed") + " · " + (Data.item(p.armour)?.name || "Unarmoured") + ".";
   }
   function facet(g, color, ...points) {
@@ -916,8 +939,8 @@ const Combat = (() => {
         x += (Math.sign(x - toScreen(u.x, u.y)[0]) || 1) * 4 * recoil;
         y -= 3 * recoil;
       }
-      const foe = effect && v === u ? effect : figures.find(other => !!other.enemy !== !!v.enemy);
-      const facing = foe && Math.sign(toScreen(foe.x,foe.y)[0] - toScreen(v.x,v.y)[0]) || (v.enemy ? -1 : 1);
+      // Horizontal component of the compass direction in the isometric projection.
+      const facing = [1,1,1,1,-1,-1,-1,-1][heading(v)];
       const action = effect && effect.kind !== 'defeat' && v === u ? (effect.kind === 'melee' ? AttackFX.meleePose(progress) : Math.sin(Math.PI*progress)) : 0;
       Figures.unit(g, x, y + 1, P(v)?.portrait, v.enemy ? M(v).name : null, v.enemy ? null : P(v).cls, {
         phase: animate ? now*.004 + b.units.indexOf(v)*2.4 : 0, stride, action, facing, hit,

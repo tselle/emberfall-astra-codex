@@ -331,7 +331,7 @@ function playAutoFight() {
       const fighter = b.units.findIndex(v => !v.enemy && v.index === 0);
       const foe = b.units.find(v => v.enemy);
       Object.assign(b.units[fighter], {x:0, y:0});
-      Object.assign(foe, {x:1, y:0, hp:1});
+      Object.assign(foe, {x:1, y:0, hp:1, heading:2}); // Looking east, away from the fighter.
       b.field.grid = Array(14).fill(".".repeat(18));
       b.index = b.order.indexOf(fighter);
       b.mode = "attack";
@@ -359,6 +359,7 @@ function playAutoFight() {
       Math.random = () => 0.99;
       command("battleTarget", "1,0");
       check(b.resolved && foe.hp === 0 && state().battle === b, "winning blow visible");
+      check(Journal.recentRolls(b).includes('rear +2 to hit') && b.units[fighter].heading === 2, 'ordinary rear melee gains +2 and turns attacker toward target');
       check(UI.$("modal-body").innerHTML.includes("d20 [20]"), "winning attack shows actual die face");
       const first = performance.now() + 2000; // simulate a delayed first paint
       drawFrame(first);
@@ -733,6 +734,15 @@ function playAutoFight() {
     const ac = Rules.ac(fighter);
     wear("applewood_buckler", 0, "offhand");
     check(Rules.ac(fighter) === ac - 1, "shield protects sword hand");
+    const dexDefender = {...fighter, stats:[...fighter.stats]};
+    dexDefender.stats[1] = 18;
+    const frontAC = Rules.ac(dexDefender);
+    check(Rules.ac(dexDefender,'flank') === frontAC+1 && Rules.ac(dexDefender,'rear flank') === frontAC+5 && Rules.ac(dexDefender,'rear') === frontAC+5,
+      'flanks bypass the equipped buckler; rear sectors also bypass Dexterity');
+    const hexes = [[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
+    const arcs = ['front','front','flank','rear flank','rear','rear flank','flank','front'];
+    for(let heading=0;heading<8;heading++) hexes.forEach(([x,y],i) =>
+      check(Battlefield.attackArc({x,y},{x:0,y:0},heading) === arcs[(i-heading+8)%8], 'flanking sectors rotate with defender'));
     fighter.alternateWeapon = "shortbow";
     command("switchWeapon", 0);
     check(Rules.ac(fighter) === ac, "shield slung when bow readied");

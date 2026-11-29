@@ -363,10 +363,11 @@ const Rules = (() => {
     };
     return allowed[p.cls].includes(it.base);
   }
-  function ac(p) {
+  function ac(p, arc = 'front') {
     const base = Data.item(p.armour)?.ac ?? (gearBonus(p, "bracerAC") || 10);
-    return base - Math.max(0, Math.min(4, p.stats[1] - 14)) - gearBonus(p, "guard") -
-      gearBonus(p, "shield");
+    const dex = arc === 'rear flank' || arc === 'rear' ? 0 : Math.max(0, Math.min(4, p.stats[1] - 14));
+    const shield = arc === 'front' ? gearBonus(p, 'shield') : 0;
+    return base - dex - gearBonus(p, 'guard') - shield;
   }
   function handsReady(p, minutes) {
     return p?.cls === "Paladin" && p.hp > 0 && p.handsDay !== Math.floor(minutes / 1440);
