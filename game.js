@@ -1,6 +1,6 @@
 "use strict";
 const Game = (() => {
-  const releaseVersion = "v.2026.11.29.2";
+  const releaseVersion = "v.2026.11.29.3";
   const prefix = "emberfall.1.",
     $ = UI.$,
     btn = UI.btn,

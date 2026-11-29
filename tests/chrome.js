@@ -76,6 +76,9 @@ try {
     document.querySelector('[data-act="close"]').click();
     if (document.activeElement === inventoryButton) throw Error("Closed dialog refocused pointer command");
     Combat.begin("cellar_rat", "test/hotkeys");
+    const turnTitle = document.getElementById('modal-title');
+    if (turnTitle.getBoundingClientRect().height > 1 || !turnTitle.textContent.includes('turn'))
+      throw Error('Turn heading must be available without taking up battlefield space');
     const panel = document.getElementById("dialog").getBoundingClientRect();
     if (Math.abs(panel.width - innerWidth * 0.95) > 1 || Math.abs(panel.height - innerHeight * 0.95) > 1)
       throw Error("Combat panel size");
