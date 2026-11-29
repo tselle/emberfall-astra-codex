@@ -641,6 +641,29 @@ function playAutoFight() {
       globalThis.setTimeout = original;
     }
   });
+  step('Auto mages use their missile slot instead of engaging in melee', () => {
+    Game.setState(JSON.parse(reset));
+    state().combatAnimations = false; state().autoSpells = 'no';
+    Combat.begin('cellar_rat','test/mage-range',true);
+    const b = state().battle, caster = b.units.findIndex(v => !v.enemy && state().party[v.index].cls === 'Mage');
+    const u = b.units[caster], mage = state().party[u.index], foe = b.units.find(v => v.enemy);
+    const original = globalThis.setTimeout, queue = [];
+    globalThis.setTimeout = fn => queue.push(fn);
+    try {
+      b.order = [caster,b.units.findIndex(v => !v.enemy && v!==u)];
+      for (const [x,canMove,startWithSling] of [[3,true,false],[3,false,true],[8,true,false]]) {
+        b.index=0; b.started=true; b.moved=!canMove; b.field.grid=Array(14).fill('.'.repeat(18));
+        Object.assign(u,{x:2,y:2}); Object.assign(foe,{x,y:2,hp:1000});
+        mage.weapon=startWithSling?'sling':'staff'; mage.alternateWeapon=startWithSling?'staff':'sling';
+        const before=b.log.length;
+        command('battleAction','autoTurn'); queue.shift()();
+        check(mage.weapon==='sling' && mage.alternateWeapon==='staff', 'mage keeps a missile weapon active');
+        check(b.log.slice(before).some(line=>line.startsWith(mage.name) && /(?:hits|misses) Cellar Rat/.test(line)), 'mage takes a shot');
+        if(x===3 && canMove) check(Math.max(Math.abs(u.x-x),Math.abs(u.y-2))>1,'mage steps out of melee before firing');
+        else check(u.x===2 && u.y===2,'mage fires in place when safe or movement is spent');
+      }
+    } finally { globalThis.setTimeout=original; Game.setState(JSON.parse(reset)); UI.close(); }
+  });
   step("Melee and missile weapons stay with their owner and switch within a turn", () => {
     Game.setState(JSON.parse(reset));
     function equip(id) {

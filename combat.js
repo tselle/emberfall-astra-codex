@@ -463,6 +463,30 @@ const Combat = (() => {
         return;
       }
     }
+    // Spell policy gets first choice. With a missile weapon in either personal
+    // slot, a mage seeks a firing lane instead of running the melee pursuit AI.
+    const mage = !u.enemy && P(u).cls === 'Mage' ? P(u) : null;
+    if (mage && (Data.item(mage.weapon)?.missile || Data.item(mage.alternateWeapon)?.missile)) {
+      if (!Data.item(mage.weapon)?.missile) Rules.switchWeapon(mage);
+      const reach = range(u), spacing = p => Math.min(...foes.map(v => dist(p,v)));
+      const shot = p => foes.find(v => attackReaches(p,v,reach));
+      const current = shot(u);
+      if (current && spacing(u) > 1) { strike(u,current); return; }
+      const safeRoute = p => {
+        for (; p?.steps; p=p.previous) if (spacing(p) <= 1) return false;
+        return true;
+      };
+      const cells = path(u,true).filter(p => p.steps && safeRoute(p));
+      const lanes = cells.filter(shot).sort((a,b) => a.steps-b.steps || spacing(b)-spacing(a));
+      // If surrounded, fire from the current square rather than drawing a staff.
+      // If out of range, approach only across safe squares, never into melee.
+      const dest = lanes[0] || (!current && cells.filter(p => spacing(p)<spacing(u))
+        .sort((a,b) => spacing(a)-spacing(b) || a.steps-b.steps)[0]);
+      if (dest) { relocate(u,dest); log(name(u) + ' repositions for a shot.'); }
+      const victim = shot(u);
+      if (victim) strike(u,victim);
+      return;
+    }
     if (!u.enemy && P(u).alternateWeapon) {
       const spare = Data.item(P(u).alternateWeapon);
       if (foes.some(v => canStrike(u, v, spare.id)) &&
