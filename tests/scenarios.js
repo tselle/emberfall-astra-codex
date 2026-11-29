@@ -103,10 +103,14 @@ function playAutoFight() {
       const allies = state().party.map((_, index) => ({index, enemy:false}));
       const foe = {enemy:true};
       Battlefield.create("test/marching-order", [...allies, foe]);
-      const visibleOrder = allies.slice().sort((a, b) =>
-        (a.x + a.y) - (b.x + b.y) || (a.x - a.y) - (b.x - b.y));
-      check(visibleOrder.map(u => u.index + 1).join() === "1,2,3,4,5,6",
-        "battlefield rows match roster left to right, top to bottom facing direction " + dir);
+      const byRank = [
+        (a,b) => a.y-b.y || a.x-b.x, // North: west is left.
+        (a,b) => b.x-a.x || a.y-b.y, // East: north is left.
+        (a,b) => b.y-a.y || b.x-a.x, // South: east is left.
+        (a,b) => a.x-b.x || b.y-a.y, // West: south is left.
+      ];
+      check(allies.slice().sort(byRank[dir]).every((u,i) => u.index === i),
+        'field positions follow roster from front to back in heading ' + dir);
     }
     command("slotLoad", "auto");
     check(state().party[1].name === party[0].name, "autosave restores order");

@@ -79,10 +79,12 @@ const Battlefield = (() => {
       u.x = p.x;
       u.y = p.y;
     }
-    // Read the isometric formation like the roster: top row first, left to right.
+    // Fill the available squares in marching order, not screen order. The first
+    // roster entries lead; within each rank, fill from the party's left to right.
+    const [fx, fy] = Modules.dirs[s.dir];
     const allies = units.filter(u => !u.enemy);
-    const formation = allies.map(({x, y}) => ({x, y, screen: toScreen(x, y)}))
-      .sort((a, b) => a.screen[1] - b.screen[1] || a.screen[0] - b.screen[0]);
+    const formation = allies.map(({x, y}) => ({x, y, front:x*fx + y*fy, right:y*fx - x*fy}))
+      .sort((a, b) => b.front - a.front || a.right - b.right);
     allies.forEach((ally, i) => {
       ally.x = formation[i].x;
       ally.y = formation[i].y;
