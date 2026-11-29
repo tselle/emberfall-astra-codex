@@ -94,10 +94,10 @@ try {
     Navpad.show(true);
     const pad = document.querySelector('.scene #touchpad'), keys = [...pad.querySelectorAll('button')];
     const bounds = pad.getBoundingClientRect(), scene = document.querySelector('.scene').getBoundingClientRect();
-    if (keys.map(k=>k.textContent).join('') !== 'QWEASD' || keys[0].offsetTop !== keys[2].offsetTop ||
+    if (keys.map(k=>k.textContent).join('') !== '←↑→↶↓↷' || keys[0].offsetTop !== keys[2].offsetTop ||
         keys[3].offsetTop <= keys[0].offsetTop || keys[3].offsetLeft !== keys[0].offsetLeft ||
         Math.abs(bounds.left-scene.left)>10 || Math.abs(bounds.bottom-scene.bottom)>10 ||
-        !getComputedStyle(keys[0]).backgroundColor.startsWith('rgba(')) throw Error('Movement pad overlay layout');
+        getComputedStyle(keys[0]).backgroundColor !== 'rgba(0, 0, 0, 0)' || !getComputedStyle(keys[0]).color.startsWith('rgba(')) throw Error('Movement pad overlay layout');
     Navpad.show(padInitiallyOpen);
     padButton.focus();
     padButton.dispatchEvent(new MouseEvent("click", {bubbles:true, detail:1}));

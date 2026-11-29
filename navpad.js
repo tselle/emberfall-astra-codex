@@ -29,12 +29,12 @@ const Navpad = (() => {
     let pad = UI.$("touchpad");
     pad.classList.toggle("active", on);
     pad.innerHTML = [
-      ["strafeLeft", "Q", "Sidestep left"],
-      ["forward", "W", "Forward"],
-      ["strafeRight", "E", "Sidestep right"],
-      ["left", "A", "Turn left"],
-      ["back", "S", "Backward"],
-      ["right", "D", "Turn right"],
+      ["strafeLeft", "←", "Sidestep left"],
+      ["forward", "↑", "Forward"],
+      ["strafeRight", "→", "Sidestep right"],
+      ["left", "↶", "Turn left"],
+      ["back", "↓", "Backward"],
+      ["right", "↷", "Turn right"],
     ]
       .map(
         ([a, g, l]) =>
