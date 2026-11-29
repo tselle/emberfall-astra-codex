@@ -1,6 +1,6 @@
 "use strict";
 const Game = (() => {
-  const releaseVersion = "v.2026.11.29.5";
+  const releaseVersion = "v.2026.11.29.6";
   const prefix = "emberfall.1.",
     $ = UI.$,
     btn = UI.btn,
@@ -140,7 +140,7 @@ const Game = (() => {
       Overland.draw(view);
       return;
     }
-    View3D.draw(view, s, effective(), pose);
+    View3D.draw(view, s, effective(), pose, world.adventure.range[0]);
   }
   function animate(old, diff = 0, bump = false) {
     cancelAnimationFrame(anim);

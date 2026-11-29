@@ -634,5 +634,12 @@ Bell Colossus|19|bR3|With every stride the bronze ribs sound the final note of a
 `,
   );
   const byId = new Map(list.map((m) => [m.id, m]));
-  return { list, get: (id) => byId.get(id) };
+  // The preview and battle must agree without rolling dice on each camera redraw.
+  function encounterCount(monster, encounterId, boss, partySize, level) {
+    if (boss || !monster) return 1;
+    const extra = Rules.rng('encounter-size/' + encounterId)() < 1/3 ? 1 : 0;
+    return Math.max(1, Math.min(Math.floor((4 + level*.9) / Math.max(1,monster.hd)),
+      3, Math.ceil(partySize/3) + extra));
+  }
+  return { list, get: (id) => byId.get(id), encounterCount };
 })();

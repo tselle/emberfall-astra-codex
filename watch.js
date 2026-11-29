@@ -110,22 +110,59 @@ const Watch = (() => {
     UI.close();
     Game.note("The company rests for " + n * 8 + " hours. Spells are memorized.", "good");
   }
+  // Deliberately leave silent creatures (oozes, ghosts, etc.) without a voice.
+  const voices = [
+    [/rat|shrew|bat\b/i,'squeaks','sine',1450,2100,.10],
+    [/wolf|hound|dog|bear|lion|tiger|dragon|drake|troll|ogre|broodmother/i,'growling','sawtooth',93,47,.38],
+    [/raven|hawk|eagle|owl|roc\b|vulture|griff/i,'bird calls','triangle',630,340,.22],
+    [/skeleton|bone colossus|beetle|spider|scorpion/i,'clicking','square',360,110,.055],
+    [/snake|cobra|viper|serpent|lizard|basilisk/i,'hissing','sawtooth',720,390,.25],
+    [/goblin|orc\b|kobold|bandit|hobgoblin|giant$/i,'footsteps','triangle',105,40,.14],
+  ];
+  function listeningCues(s, entities) {
+    const [fx,fy] = Modules.dirs[s.dir];
+    return entities.flatMap(e => {
+      const dx=e.x-s.x, dy=e.y-s.y, distance=Math.hypot(dx,dy);
+      if (s.cleared[e.id] || distance>5) return [];
+      const voice=voices.find(([pattern]) => pattern.test(Monsters.get(e.name)?.name || ''));
+      return voice ? [{voice,distance,id:e.id,pan:(dy*fx-dx*fy)/Math.max(1,distance),gain:.12/(1+.5*distance*distance)}] : [];
+    }).sort((a,b)=>a.distance-b.distance);
+  }
+  let audio, playback;
+  async function sound(cues) {
+    const token = playback = {};
+    const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!Audio || !cues.length) return;
+    try {
+      audio ||= new Audio();
+      if (audio.state==='suspended') await audio.resume();
+      if (playback!==token || audio.state!=='running') return;
+      // Let the nearest few calls answer in turn rather than stacking a loud chord.
+      cues.slice(0,3).forEach(({voice,pan,gain},i) => {
+        const [, ,type,from,to,length]=voice;
+        for(let j=0;j<2;j++) {
+          const start=audio.currentTime+.02+i*.29+j*(length+.065), end=start+length;
+          const osc=audio.createOscillator(), volume=audio.createGain(), stereo=audio.createStereoPanner?.();
+          osc.type=type; osc.frequency.setValueAtTime(from,start); osc.frequency.exponentialRampToValueAtTime(to,end);
+          volume.gain.setValueAtTime(.0001,start); volume.gain.exponentialRampToValueAtTime(gain,start+.014);
+          volume.gain.exponentialRampToValueAtTime(.0001,end); osc.connect(volume);
+          if(stereo){ stereo.pan.value=pan; volume.connect(stereo); stereo.connect(audio.destination); }
+          else volume.connect(audio.destination);
+          osc.onended=()=>{osc.disconnect();volume.disconnect();stereo?.disconnect();};
+          osc.start(start); osc.stop(end);
+        }
+      });
+    } catch { /* Text cues remain available when the browser cannot play audio. */ }
+  }
   function listen() {
-    let s = Game.state,
-      near = Game.level?.entities?.some(
-        (e) => !s.cleared[e.id] && Math.abs(e.x - s.x) + Math.abs(e.y - s.y) <= 5,
-      );
-    if (near)
-      for (let e of Game.level.entities)
-        if (Math.abs(e.x - s.x) + Math.abs(e.y - s.y) <= 5) s.seen[e.id] = true;
-    Game.note(
-      s.area === "town"
-        ? "Beyond the shutters, a tavern keeper hums an old marching song."
-        : near
-          ? "Footfalls scrape against stone nearby."
-          : "You listen carefully. All is quiet.",
-    );
+    const s=Game.state, entities=Game.level?.entities || [];
+    // Preserve the existing ambush detection radius independently of audio support.
+    for(const e of entities) if(!s.cleared[e.id] && Math.abs(e.x-s.x)+Math.abs(e.y-s.y)<=5) s.seen[e.id]=true;
+    const cues=listeningCues(s,entities);
+    sound(cues);
+    const descriptions=[...new Set(cues.slice(0,3).map(c=>(c.distance<=2?'Nearby ':c.distance<=3.5?'Further away: ':'Faint, distant ')+c.voice[1]))];
+    Game.note(descriptions.length ? descriptions.join('; ')+'.' : s.area==='town' ? 'Beyond the shutters, a tavern keeper hums an old marching song.' : 'You listen carefully. All is quiet.');
     s.minutes++;
   }
-  return { trap, search, disarm, camp, rest, listen };
+  return { trap, search, disarm, camp, rest, listen, listeningCues };
 })();

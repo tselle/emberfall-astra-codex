@@ -40,6 +40,21 @@ try {
         {grid:['####','#..#','#..#','####'],entities:[{id:'test/sprite',name:'bone_colossus',x:1,y:1}]});
       if (seenModel !== 'Bone Colossus') throw Error('Exploration did not use the catalog figurine');
     } finally { Figures.unit = originalUnit; }
+    const proto=CanvasRenderingContext2D.prototype, oldDraw=proto.drawImage, offsets=[];
+    try {
+      proto.drawImage=function(img,...args){
+        if(img.width===112 && img.height===88 && args.length===4) offsets.push(args[0]);
+        return oldDraw.call(this,img,...args);
+      };
+      View3D.draw(sample,{...Game.state,area:'dungeon',x:2,y:3,dir:0},
+        {grid:['#####','#...#','#...#','#...#','#####'],entities:[{id:'test/pack',name:'cellar_rat',x:2,y:1}]});
+    } finally {proto.drawImage=oldDraw;}
+    const expected=Monsters.encounterCount(Monsters.get('cellar_rat'),'test/pack',false,Game.state.party.length,1);
+    if(expected<2 || offsets.length!==expected || new Set(offsets).size!==expected) throw Error('Encounter pack is not drawn separately');
+    const cues=Watch.listeningCues({x:0,y:0,dir:0,cleared:{gone:true}},[
+      {id:'near',name:'cellar_rat',x:-1,y:0},{id:'far',name:'wolf',x:4,y:0},
+      {id:'silent',name:'gelatinous_cube',x:1,y:1},{id:'gone',name:'wolf',x:1,y:0},{id:'outside',name:'wolf',x:6,y:0}]);
+    if(cues.length!==2 || cues[0].gain<=cues[1].gain || cues[0].pan>=0 || cues[1].pan<=0 || cues[0].voice===cues[1].voice) throw Error('Distance and direction of monster sounds');
     const silhouettes = new Set();
     for (const name of ['Basilisk','Fire Beetle','Carrion Crawler','Cockatrice','Displacer Cat','Gelatinous Cube','Kobold','Manticore','Owlbear','Marsh Troglodyte','Ochre Jelly','Wolf','Human Bandit']) {
       const still = poseImage(name,0);

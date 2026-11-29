@@ -1822,7 +1822,7 @@ const View3D = (() => {
       g.restore();
     }
   }
-  function draw(target, state, level, pose) {
+  function draw(target, state, level, pose, adventureLevel = 1) {
     if (!target || !state || !level?.grid) return;
     const w = Math.min(520, target.width || 520),
       h = Math.max(120, Math.round((w * (target.height || 260)) / (target.width || 520)));
@@ -1886,7 +1886,15 @@ const View3D = (() => {
         g.scale(2,2);
         Figures.unit(g,28,40,0,monsterName,null,{phase:0,stride:0,action:0,facing:1,hit:0});
       });
-      objects.push({ x: e.x, y: e.y, img, height: 1.35, foot: 40/44 });
+      const count = Monsters.encounterCount(Monsters.get(e.name),e.id,e.boss,state.party?.length || 1,adventureLevel);
+      // Fan the group across the camera plane inside its encounter tile. Keep
+      // native proportions; grouped figures stand slightly farther back/smaller.
+      for (let i=0; i<count; i++) {
+        const across = count === 1 ? 0 : (i/(count-1)-.5)*.82;
+        const back = count === 3 && i === 1 ? .16 : 0;
+        objects.push({ x:e.x + across*cam.ca + back*cam.sa, y:e.y + across*cam.sa - back*cam.ca,
+          img, height:count === 1 ? 1.35 : 1.05, foot:40/44 });
+      }
     }
     viewSprites(g, cam, objects, town);
     if (town && Number.isFinite(state.minutes)) {

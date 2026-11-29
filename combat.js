@@ -264,14 +264,7 @@ const Combat = (() => {
     let m = Monsters.get(monster);
     if (!m) return;
     let units = S().party.map((p, i) => ({ index: i, x: i % 2, y: 1 + Math.floor(i / 2) * 2, enemy: false }));
-    // Large solitary creatures consume more of a site's encounter budget.
-    const budget = 4 + Game.world.adventure.range[0] * 0.9;
-    let count = boss
-      ? 1
-      : Math.min(
-          Math.max(1, Math.floor(budget / Math.max(1, m.hd))),
-          Math.max(1, Math.min(3, Math.ceil(S().party.length / 3) + (Rules.roll(3) === 1 ? 1 : 0))),
-        );
+    const count = Monsters.encounterCount(m,id,boss,S().party.length,Game.world.adventure.range[0]);
     for (let i = 0; i < count; i++) units.push({ enemy: true, monster, x: 6 + (i % 2), y: 2 + i, hp: m.hp });
     S().battle = {
       id,
