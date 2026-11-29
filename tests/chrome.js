@@ -26,6 +26,20 @@ try {
       Figures.unit(brush,32,40,0,name,null,{phase:t,stride:t*2,action:t*.7,facing:1,hit:0});
       return sample.toDataURL();
     };
+    const view = document.getElementById('view'), box = view.getBoundingClientRect();
+    if (Math.abs(view.width * box.height / box.width - view.height) > .51) throw Error('Exploration canvas stretches the scene');
+    const originalUnit = Figures.unit;
+    let seenModel;
+    Figures.unit = (...args) => {
+      const transform = args[0].getTransform();
+      if (transform.a !== transform.d) throw Error('Nonuniform exploration model scale');
+      seenModel = args[4]; originalUnit(...args);
+    };
+    try {
+      View3D.draw(sample,{...Game.state,area:'dungeon',x:1,y:2,dir:0},
+        {grid:['####','#..#','#..#','####'],entities:[{id:'test/sprite',name:'bone_colossus',x:1,y:1}]});
+      if (seenModel !== 'Bone Colossus') throw Error('Exploration did not use the catalog figurine');
+    } finally { Figures.unit = originalUnit; }
     const silhouettes = new Set();
     for (const name of ['Basilisk','Fire Beetle','Carrion Crawler','Cockatrice','Displacer Cat','Gelatinous Cube','Kobold','Manticore','Owlbear','Marsh Troglodyte','Ochre Jelly','Wolf','Human Bandit']) {
       const still = poseImage(name,0);

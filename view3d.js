@@ -1879,8 +1879,14 @@ const View3D = (() => {
         Math.max(Math.abs(state.x - e.x), Math.abs(state.y - e.y)) > 1
       )
         continue;
-      const img = bitmap("enemy" + e.name, 48, 48, (g) => Figures.monster(g.canvas, e.name));
-      objects.push({ x: e.x, y: e.y, img, height: 0.93 });
+      // Use the catalog name (entities store IDs) and a uniform model scale.
+      // Portrait canvases are meant for the bestiary, not ground-anchored sprites.
+      const monsterName = Monsters.get(e.name)?.name ?? e.name;
+      const img = bitmap("enemy/" + monsterName, 112, 88, g => {
+        g.scale(2,2);
+        Figures.unit(g,28,40,0,monsterName,null,{phase:0,stride:0,action:0,facing:1,hit:0});
+      });
+      objects.push({ x: e.x, y: e.y, img, height: 1.35, foot: 40/44 });
     }
     viewSprites(g, cam, objects, town);
     if (town && Number.isFinite(state.minutes)) {

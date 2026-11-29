@@ -1,6 +1,6 @@
 "use strict";
 const Game = (() => {
-  const releaseVersion = "v.2026.11.29.4";
+  const releaseVersion = "v.2026.11.29.5";
   const prefix = "emberfall.1.",
     $ = UI.$,
     btn = UI.btn,
@@ -131,11 +131,16 @@ const Game = (() => {
     if (!s.party.some((p) => p.hp > 0) && !s.battle) defeat();
   }
   function draw(pose) {
+    const view = $("view"), box = view.getBoundingClientRect?.();
+    if (box?.width > 0 && box.height > 0) {
+      const height = Math.max(1, Math.round(view.width * box.height / box.width));
+      if (height !== view.height) view.height = height;
+    }
     if (s.area === "wild") {
-      Overland.draw($("view"));
+      Overland.draw(view);
       return;
     }
-    View3D.draw($("view"), s, effective(), pose);
+    View3D.draw(view, s, effective(), pose);
   }
   function animate(old, diff = 0, bump = false) {
     cancelAnimationFrame(anim);
@@ -1141,6 +1146,9 @@ const Game = (() => {
       note("Seek Warden Ysra at the warden’s hall for a commission.", "good");
     }
     Navpad.bind();
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => draw(displayPose)).observe($("view"));
+    }
     finish();
     if (s.encounter) Combat.encounterPanel();
     else if (s.battle) Combat.panel();
